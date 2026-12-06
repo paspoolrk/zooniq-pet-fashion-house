@@ -71,6 +71,9 @@ public class CustomStitchingOrder {
     @Column(name = "estimated_price_inr", nullable = false)
     private int estimatedPriceInr;
 
+    @Column(name = "policy_accepted_at")
+    private Instant policyAcceptedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
@@ -123,6 +126,8 @@ public class CustomStitchingOrder {
     public void setTailorNotes(String tailorNotes) { this.tailorNotes = tailorNotes; }
     public int getEstimatedPriceInr() { return estimatedPriceInr; }
     public void setEstimatedPriceInr(int estimatedPriceInr) { this.estimatedPriceInr = estimatedPriceInr; }
+    public Instant getPolicyAcceptedAt() { return policyAcceptedAt; }
+    public void setPolicyAcceptedAt(Instant policyAcceptedAt) { this.policyAcceptedAt = policyAcceptedAt; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

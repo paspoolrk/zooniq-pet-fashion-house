@@ -7,6 +7,7 @@ import com.zooniq.dto.CustomOrderDtos.CreateCustomOrderRequest;
 import com.zooniq.dto.OrderDtos.CreateOrderRequest;
 import com.zooniq.dto.OrderDtos.OrderItemRequest;
 import com.zooniq.dto.OrderDtos.UpdateOrderStatusRequest;
+import com.zooniq.dto.ReviewDtos.CreateReviewRequest;
 import com.zooniq.repository.ClothStyleRepository;
 import com.zooniq.repository.ProductVariantRepository;
 import com.zooniq.service.OrderService;
@@ -81,7 +82,7 @@ class ZooniqBackendTests {
             try {
                 orderService.createOrder(new CreateOrderRequest(
                         "Aarav Sharma", "9876543210", "aarav@example.com",
-                        "14 MG Road", "Bengaluru", "560001",
+                        "14 MG Road", "Bengaluru", "560001", true,
                         List.of(new OrderItemRequest(variantId, 1))
                 ));
                 return true;
@@ -112,7 +113,7 @@ class ZooniqBackendTests {
 
         var created = orderService.createOrder(new CreateOrderRequest(
                 "Meera Nair", "9811122233", "meera@example.com",
-                "22 Indiranagar", "Bengaluru", "560038",
+                "22 Indiranagar", "Bengaluru", "560038", true,
                 List.of(new OrderItemRequest(variant.getId(), 2))
         ));
 
@@ -131,7 +132,7 @@ class ZooniqBackendTests {
         var req = new CreateCustomOrderRequest(
                 "Kavya Iyer", "9822334455", "kavya@example.com",
                 "Nawab", "DOG", "Pug", "BARREL",
-                styleId, 34, 52, 33, "M", "NAWAB", "Royal Emerald & Gold", "Diwali"
+                styleId, 34, 52, 33, "M", "NAWAB", "Royal Emerald & Gold", "Diwali", true
         );
         MockMultipartFile orderPart = new MockMultipartFile(
                 "order", "", MediaType.APPLICATION_JSON_VALUE,
@@ -155,5 +156,73 @@ class ZooniqBackendTests {
                         .file(invalidFile))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("Invalid Request"));
+    }
+
+    @Test
+    void orderRequiresNoReturnPolicyAcceptance() throws Exception {
+        ProductVariant variant = variantRepository.findAll().stream()
+                .filter(v -> v.getStockQty() > 0)
+                .findFirst()
+                .orElseThrow();
+
+        var unaccepted = new CreateOrderRequest(
+                "Riya Sen", "9833445566", "riya@example.com",
+                "10 Park Street", "Kolkata", "700016", false,
+                List.of(new OrderItemRequest(variant.getId(), 1))
+        );
+
+        mockMvc.perform(post("/api/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(unaccepted)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("No-Return")));
+    }
+
+    @Test
+    void reviewRequiresDeliveredOrderAndPreventsDuplicates() throws Exception {
+        ProductVariant variant = variantRepository.findAll().stream()
+                .filter(v -> v.getStockQty() >= 2)
+                .findFirst()
+                .orElseThrow();
+        Long productId = variant.getProduct().getId();
+
+        var order = orderService.createOrder(new CreateOrderRequest(
+                "Vikram Rao", "9844556677", "vikram@example.com",
+                "55 Jubilee Hills", "Hyderabad", "500033", true,
+                List.of(new OrderItemRequest(variant.getId(), 1))
+        ));
+
+        var reviewReq = new CreateReviewRequest(
+                order.orderNumber(), "9844556677", productId,
+                "Bruno", "Beagle", 5, "TRUE_TO_SIZE", "Loved the craftsmanship!"
+        );
+        MockMultipartFile reviewPart = new MockMultipartFile(
+                "review", "", MediaType.APPLICATION_JSON_VALUE,
+                objectMapper.writeValueAsBytes(reviewReq));
+
+        // 1. Placed (not delivered) order must be rejected
+        mockMvc.perform(multipart("/api/reviews").file(reviewPart))
+                .andExpect(status().isConflict());
+
+        // 2. Mark order DELIVERED -> review succeeds
+        orderService.updateOrderStatus(order.id(), new UpdateOrderStatusRequest("PAID", "DELIVERED"));
+        mockMvc.perform(multipart("/api/reviews").file(reviewPart))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.verifiedPurchase").value(true))
+                .andExpect(jsonPath("$.approved").value(false));
+
+        // 3. Duplicate review for same order + product must be rejected
+        mockMvc.perform(multipart("/api/reviews").file(reviewPart))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void sitemapXmlReturnsStaticAndProductUrls() throws Exception {
+        mockMvc.perform(get("/api/seo/sitemap.xml"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_XML))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("<urlset")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/policies/returns")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/product/")));
     }
 }

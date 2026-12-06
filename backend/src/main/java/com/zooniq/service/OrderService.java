@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.time.Year;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
@@ -39,6 +40,9 @@ public class OrderService {
 
     @Transactional
     public OrderDto createOrder(CreateOrderRequest req) {
+        if (!req.policyAccepted()) {
+            throw new IllegalArgumentException("You must agree to ZOONIQ's No-Return & Hygiene Policy.");
+        }
         Order order = new Order();
         order.setOrderNumber(generateOrderNumber());
         order.setCustomerName(req.customerName().trim());
@@ -50,6 +54,7 @@ public class OrderService {
         order.setPaymentMethod("WHATSAPP_UPI");
         order.setPaymentStatus("PENDING_UPI");
         order.setOrderStatus("PLACED");
+        order.setPolicyAcceptedAt(Instant.now());
 
         int total = 0;
         StringBuilder itemsSummary = new StringBuilder();
@@ -150,7 +155,7 @@ public class OrderService {
                 o.getPaymentMethod(), o.getPaymentStatus(), o.getOrderStatus(),
                 o.getTotalInr(), o.getWhatsappUrl(), upiId, o.getCreatedAt(),
                 o.getItems().stream().map(i -> new OrderItemDto(
-                        i.getId(), i.getVariant().getId(), i.getProductName(),
+                        i.getId(), i.getVariant().getProduct().getId(), i.getVariant().getId(), i.getProductName(),
                         i.getSize(), i.getColor(), i.getQuantity(), i.getUnitPriceInr()
                 )).toList()
         );

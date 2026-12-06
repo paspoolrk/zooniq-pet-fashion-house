@@ -5,34 +5,27 @@ import com.zooniq.domain.CustomStitchingOrder;
 import com.zooniq.dto.CustomOrderDtos.*;
 import com.zooniq.exception.ResourceNotFoundException;
 import com.zooniq.repository.*;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.time.Year;
 import java.util.List;
-import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Service
 public class CustomOrderService {
-
-    private static final long MAX_FILE_BYTES = 5L * 1024L * 1024L;
-    private static final Set<String> ALLOWED_MIME_TYPES = Set.of("image/jpeg", "image/png", "image/webp");
 
     private final CustomStitchingOrderRepository customOrderRepository;
     private final ClothStyleRepository clothStyleRepository;
     private final ProductRepository productRepository;
     private final OrderRepository orderRepository;
     private final ProductVariantRepository variantRepository;
-    private final Path uploadRoot;
+    private final ImageStorageService imageStorageService;
 
     public CustomOrderService(
             CustomStitchingOrderRepository customOrderRepository,
@@ -40,22 +33,24 @@ public class CustomOrderService {
             ProductRepository productRepository,
             OrderRepository orderRepository,
             ProductVariantRepository variantRepository,
-            @Value("${app.upload.dir:./uploads}") String uploadDir) throws IOException {
+            ImageStorageService imageStorageService) {
         this.customOrderRepository = customOrderRepository;
         this.clothStyleRepository = clothStyleRepository;
         this.productRepository = productRepository;
         this.orderRepository = orderRepository;
         this.variantRepository = variantRepository;
-        this.uploadRoot = Path.of(uploadDir).toAbsolutePath().normalize();
-        Files.createDirectories(this.uploadRoot);
+        this.imageStorageService = imageStorageService;
     }
 
     @Transactional
     public CustomOrderDto createCustomOrder(CreateCustomOrderRequest req, MultipartFile referencePhoto) {
+        if (!req.policyAccepted()) {
+            throw new IllegalArgumentException("You must agree to ZOONIQ's No-Return & Hygiene Policy.");
+        }
         ClothStyle style = clothStyleRepository.findById(req.clothStyleId())
                 .orElseThrow(() -> new ResourceNotFoundException("Cloth style not found"));
 
-        String savedFilename = storeValidatedImage(referencePhoto);
+        String savedFilename = imageStorageService.storeValidatedImage(referencePhoto);
 
         CustomStitchingOrder order = new CustomStitchingOrder();
         order.setTicketNumber(generateTicketNumber());
@@ -77,6 +72,7 @@ public class CustomOrderService {
         order.setReferencePhotoPath(savedFilename);
         order.setStitchingStatus("PENDING_REVIEW");
         order.setEstimatedPriceInr(estimatePrice(style.isEthnic(), req.embroideryText(), req.chestCm()));
+        order.setPolicyAcceptedAt(Instant.now());
 
         return toDto(customOrderRepository.save(order));
     }
@@ -139,36 +135,7 @@ public class CustomOrderService {
     }
 
     public Path resolveUploadPath(String filename) {
-        Path resolved = uploadRoot.resolve(filename).normalize();
-        if (!resolved.startsWith(uploadRoot) || !Files.exists(resolved)) {
-            throw new ResourceNotFoundException("Uploaded file not found");
-        }
-        return resolved;
-    }
-
-    private String storeValidatedImage(MultipartFile file) {
-        if (file == null || file.isEmpty()) {
-            return null;
-        }
-        if (file.getSize() > MAX_FILE_BYTES) {
-            throw new IllegalArgumentException("Reference photo must be 5 MB or smaller.");
-        }
-        String contentType = file.getContentType();
-        if (contentType == null || !ALLOWED_MIME_TYPES.contains(contentType.toLowerCase())) {
-            throw new IllegalArgumentException("Only JPEG, PNG, or WebP images are allowed.");
-        }
-        String ext = switch (contentType.toLowerCase()) {
-            case "image/png" -> ".png";
-            case "image/webp" -> ".webp";
-            default -> ".jpg";
-        };
-        String filename = UUID.randomUUID() + ext;
-        try {
-            Files.copy(file.getInputStream(), uploadRoot.resolve(filename));
-            return filename;
-        } catch (IOException ex) {
-            throw new IllegalStateException("Failed to store reference image", ex);
-        }
+        return imageStorageService.resolveUploadPath(filename);
     }
 
     private int estimatePrice(boolean ethnic, String embroideryText, int chestCm) {

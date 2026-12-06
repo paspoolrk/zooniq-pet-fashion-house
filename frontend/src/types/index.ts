@@ -85,6 +85,7 @@ export interface CartItem {
 
 export interface OrderItemDto {
   id: number;
+  productId: number;
   variantId: number;
   productName: string;
   size: string;
@@ -172,4 +173,39 @@ export interface UserInfo {
   email: string;
   fullName: string;
   role: string;
+}
+
+export type FitFeedback = 'RUNS_SMALL' | 'TRUE_TO_SIZE' | 'RUNS_LARGE';
+
+export interface ReviewDto {
+  id: number;
+  orderId: number;
+  orderNumber: string;
+  productId: number;
+  productName: string;
+  productSlug: string;
+  customerName: string;
+  petName: string;
+  breedName: string;
+  rating: number;
+  fitFeedback: FitFeedback;
+  comment: string;
+  petPhotoUrl: string | null;
+  verifiedPurchase: boolean;
+  approved: boolean;
+  featuredTestimonial: boolean;
+  createdAt: string;
+}
+
+export interface FitBreakdownDto {
+  runsSmall: number;
+  trueToSize: number;
+  runsLarge: number;
+}
+
+export interface ProductReviewsResponse {
+  averageRating: number;
+  totalReviews: number;
+  fitBreakdown: FitBreakdownDto;
+  reviews: ReviewDto[];
 }

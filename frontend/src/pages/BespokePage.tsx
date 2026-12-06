@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Scissors, Upload, Sparkles, CheckCircle2 } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { BreedProfile, CatalogFilters, CustomOrderDto } from '../types';
+import { SeoHead } from '../components/SeoHead';
 
 export function BespokePage() {
   const [searchParams] = useSearchParams();
@@ -40,6 +41,7 @@ export function BespokePage() {
   );
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [policyAccepted, setPolicyAccepted] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -107,6 +109,7 @@ export function BespokePage() {
         embroideryText,
         fabricColorPreference,
         occasion,
+        policyAccepted,
       };
       formData.append(
         'order',
@@ -128,7 +131,13 @@ export function BespokePage() {
   };
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <>
+      <SeoHead
+        title="Bespoke Atelier & Custom Stitching | ZOONIQ — PET FASHION HOUSE"
+        description="Commission custom-tailored pet sherwanis, Banarasi lehengas, and tuxedos with exact breed measurements and pet-name embroidery."
+        canonicalPath="/bespoke"
+      />
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       <div className="max-w-2xl">
         <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-maroonRegal">
           <Scissors className="w-3.5 h-3.5" /> ZOONIQ Bespoke Atelier
@@ -373,9 +382,25 @@ export function BespokePage() {
               </label>
             </div>
 
+            <label className="flex items-start gap-2.5 text-xs text-espresso/85 cursor-pointer">
+              <input
+                type="checkbox"
+                required
+                checked={policyAccepted}
+                onChange={(e) => setPolicyAccepted(e.target.checked)}
+                className="mt-0.5 accent-emeraldRoyal w-4 h-4 shrink-0"
+              />
+              <span>
+                I have checked my pet&apos;s measurements and agree to ZOONIQ&apos;s{' '}
+                <Link to="/policies/returns" className="text-maroonRegal font-semibold underline">
+                  No-Return &amp; Hygiene Policy
+                </Link>.
+              </span>
+            </label>
+
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || !policyAccepted}
               className="w-full py-3 rounded-xl bg-emeraldRoyal text-ivory font-semibold text-sm hover:bg-emeraldRoyal/90 disabled:opacity-50 transition-colors"
             >
               {submitting ? 'Submitting to Master Tailor...' : 'Submit Bespoke Stitching Request'}
@@ -436,5 +461,6 @@ export function BespokePage() {
         </div>
       )}
     </main>
+    </>
   );
 }

@@ -1,23 +1,31 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { SlidersHorizontal, Sparkles, Scissors, ShoppingBag, RotateCcw } from 'lucide-react';
-import { apiFetch } from '../api/client';
-import { CatalogFilters, Product, ProductVariant } from '../types';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { SlidersHorizontal, Sparkles, Scissors, ShoppingBag, RotateCcw, Star, CheckCircle2 } from 'lucide-react';
+import { apiFetch, assetUrl } from '../api/client';
+import { CatalogFilters, Product, ProductVariant, ReviewDto } from '../types';
 import { useCart } from '../context/CartContext';
 import { BreedSizeFinder } from '../components/BreedSizeFinder';
+import { SeoHead } from '../components/SeoHead';
 
-export function StorefrontPage() {
+export function StorefrontPage({
+  presetSpecies,
+  presetEthnicOnly,
+}: {
+  presetSpecies?: 'DOG' | 'CAT';
+  presetEthnicOnly?: boolean;
+}) {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { addItem } = useCart();
 
   const [products, setProducts] = useState<Product[]>([]);
   const [filters, setFilters] = useState<CatalogFilters | null>(null);
+  const [testimonials, setTestimonials] = useState<ReviewDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedVariants, setSelectedVariants] = useState<Record<number, number>>({});
 
-  // Read filters from URL search params
-  const species = searchParams.get('species') || '';
+  // Read filters from URL search params (or route presets)
+  const species = searchParams.get('species') || presetSpecies || '';
   const brandId = searchParams.get('brandId') || '';
   const clothStyleId = searchParams.get('clothStyleId') || '';
   const collection = searchParams.get('collection') || '';
@@ -25,13 +33,16 @@ export function StorefrontPage() {
   const closureType = searchParams.get('closureType') || '';
   const size = searchParams.get('size') || '';
   const maxPrice = searchParams.get('maxPrice') || '';
-  const ethnicOnly = searchParams.get('ethnicOnly') === 'true';
+  const ethnicOnly = searchParams.get('ethnicOnly') === 'true' || Boolean(presetEthnicOnly);
   const inStockOnly = searchParams.get('inStockOnly') === 'true';
   const q = searchParams.get('q') || '';
 
   useEffect(() => {
     apiFetch<CatalogFilters>('/api/catalog/filters')
       .then(setFilters)
+      .catch(() => {});
+    apiFetch<ReviewDto[]>('/api/reviews/featured')
+      .then(setTestimonials)
       .catch(() => {});
   }, []);
 
@@ -83,8 +94,49 @@ export function StorefrontPage() {
     return product.variants.find((v) => v.id === vid) || product.variants[0];
   };
 
+  const seoMeta = presetSpecies === 'DOG'
+    ? {
+        title: 'Luxury Dog Couture & Sherwanis | ZOONIQ — PET FASHION HOUSE',
+        description: 'Shop breed-tailored dog sherwanis, Bandhgalas, kurtas, and tuxedos crafted in India.',
+        path: '/dogs',
+      }
+    : presetSpecies === 'CAT'
+      ? {
+          title: 'Silent-Snap Cat Couture & Silks | ZOONIQ — PET FASHION HOUSE',
+          description: 'Featherlight cat kurtas, sweaters, and Banarasi capes with silent snaps for feline agility.',
+          path: '/cats',
+        }
+      : presetEthnicOnly
+        ? {
+            title: 'Utsav Indian Ethnic Pet Wear | ZOONIQ — PET FASHION HOUSE',
+            description: 'Festive Diwali, Shaadi, and Haldi pet couture in Banarasi brocade and raw silk.',
+            path: '/utsav',
+          }
+        : {
+            title: 'ZOONIQ — PET FASHION HOUSE | Paws. Pose. Slay.',
+            description: 'Bespoke Banarasi sherwanis, silent-snap feline silks, and Savile tuxedos tailored to your pet’s exact breed morphology.',
+            path: '/',
+          };
+
+  const orgJsonLd = !presetSpecies && !presetEthnicOnly
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'Organization',
+        name: 'ZOONIQ — PET FASHION HOUSE',
+        slogan: 'Paws. Pose. Slay.',
+        url: typeof window !== 'undefined' ? window.location.origin : 'https://zooniq-pet-fashion-house.pages.dev',
+      }
+    : undefined;
+
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
+    <>
+      <SeoHead
+        title={seoMeta.title}
+        description={seoMeta.description}
+        canonicalPath={seoMeta.path}
+        jsonLd={orgJsonLd}
+      />
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
       {/* Modern Editorial Jewel-Tone Atelier Hero */}
       <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-emeraldRoyal via-[#0B3327] to-[#061E17] text-ivory p-7 md:p-12 border border-goldBurnished/45 shadow-xl">
         <div className="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-goldBurnished/15 blur-3xl pointer-events-none" />
@@ -388,7 +440,7 @@ export function StorefrontPage() {
                     key={product.id}
                     className="group bg-ivory/85 backdrop-blur-sm border border-goldBurnished/35 rounded-3xl overflow-hidden flex flex-col hover:shadow-xl hover:border-goldBurnished/70 hover:-translate-y-1 transition-all duration-300"
                   >
-                    <div className="relative h-64 bg-champagne overflow-hidden">
+                    <Link to={`/product/${product.slug}`} className="relative h-64 bg-champagne overflow-hidden block">
                       <img
                         src={product.imageUrl}
                         alt={product.name}
@@ -405,16 +457,18 @@ export function StorefrontPage() {
                           {product.occasion}
                         </span>
                       </div>
-                    </div>
+                    </Link>
 
                     <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                       <div>
                         <p className="text-[11px] uppercase tracking-widest text-goldBurnished font-bold">
                           {product.brandName} · {product.clothStyleName}
                         </p>
-                        <h3 className="font-serif text-lg font-bold text-espresso mt-0.5">
-                          {product.name}
-                        </h3>
+                        <Link to={`/product/${product.slug}`} className="hover:text-emeraldRoyal transition-colors">
+                          <h3 className="font-serif text-lg font-bold text-espresso mt-0.5">
+                            {product.name}
+                          </h3>
+                        </Link>
                         <p className="text-xs text-espresso/70 mt-1 line-clamp-2">
                           {product.description}
                         </p>
@@ -510,6 +564,67 @@ export function StorefrontPage() {
           )}
         </div>
       </section>
+
+      {/* Verified Pet Parent Testimonials */}
+      {testimonials.length > 0 && (
+        <section className="bg-gradient-to-br from-emeraldRoyal via-[#0B3327] to-[#061E17] text-ivory rounded-[2rem] p-7 md:p-10 border border-goldBurnished/45 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <span className="text-xs font-semibold uppercase tracking-[0.2em] text-goldBurnished">
+                ✦ Verified Pet Parent Testimonials
+              </span>
+              <h2 className="font-serif text-2xl md:text-3xl font-bold mt-1">
+                Loved by India&apos;s Best-Dressed Pets
+              </h2>
+            </div>
+            <Link to="/track-order" className="text-xs text-goldBurnished font-semibold hover:underline">
+              Delivered your order? Share a review →
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {testimonials.map((t) => (
+              <article
+                key={t.id}
+                className="bg-ivory/10 backdrop-blur-md border border-goldBurnished/30 rounded-2xl p-5 flex flex-col justify-between gap-4"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-0.5 text-goldBurnished">
+                      {Array.from({ length: t.rating }).map((_, idx) => (
+                        <Star key={idx} className="w-3.5 h-3.5 fill-goldBurnished" />
+                      ))}
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-goldBurnished/20 text-goldBurnished">
+                      <CheckCircle2 className="w-3 h-3" /> Verified Purchase
+                    </span>
+                  </div>
+                  <p className="text-sm text-ivory/90 leading-relaxed">&ldquo;{t.comment}&rdquo;</p>
+                </div>
+
+                <div className="flex items-center gap-3 pt-3 border-t border-ivory/15">
+                  {t.petPhotoUrl && (
+                    <img
+                      src={assetUrl(t.petPhotoUrl)}
+                      alt={t.petName}
+                      className="w-11 h-11 rounded-xl object-cover border border-goldBurnished/50 shrink-0"
+                    />
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold truncate">
+                      {t.petName} ({t.breedName})
+                    </p>
+                    <p className="text-[11px] text-ivory/70 truncate">
+                      by {t.customerName} · {t.productName}
+                    </p>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
     </main>
+    </>
   );
 }

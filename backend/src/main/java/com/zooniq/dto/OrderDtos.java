@@ -1,6 +1,7 @@
 package com.zooniq.dto;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -22,11 +23,13 @@ public class OrderDtos {
             @NotBlank String shippingAddress,
             @NotBlank String city,
             @NotBlank @Pattern(regexp = "^[0-9]{5,10}$", message = "Invalid pincode") String pincode,
+            @AssertTrue(message = "You must agree to ZOONIQ's No-Return & Hygiene Policy.") boolean policyAccepted,
             @NotEmpty @Valid List<OrderItemRequest> items
     ) {}
 
     public record OrderItemDto(
             Long id,
+            Long productId,
             Long variantId,
             String productName,
             String size,

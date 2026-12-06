@@ -48,6 +48,9 @@ public class Order {
     @Column(name = "whatsapp_url", length = 2000)
     private String whatsappUrl;
 
+    @Column(name = "policy_accepted_at")
+    private Instant policyAcceptedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
@@ -79,6 +82,8 @@ public class Order {
     public void setTotalInr(int totalInr) { this.totalInr = totalInr; }
     public String getWhatsappUrl() { return whatsappUrl; }
     public void setWhatsappUrl(String whatsappUrl) { this.whatsappUrl = whatsappUrl; }
+    public Instant getPolicyAcceptedAt() { return policyAcceptedAt; }
+    public void setPolicyAcceptedAt(Instant policyAcceptedAt) { this.policyAcceptedAt = policyAcceptedAt; }
     public Instant getCreatedAt() { return createdAt; }
     public List<OrderItem> getItems() { return items; }
 }

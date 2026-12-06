@@ -1,5 +1,6 @@
 package com.zooniq.dto;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -23,7 +24,8 @@ public class CustomOrderDtos {
             @NotBlank String preferredSize,
             String embroideryText,
             @NotBlank String fabricColorPreference,
-            @NotBlank String occasion
+            @NotBlank String occasion,
+            @AssertTrue(message = "You must agree to ZOONIQ's No-Return & Hygiene Policy.") boolean policyAccepted
     ) {}
 
     public record CustomOrderDto(

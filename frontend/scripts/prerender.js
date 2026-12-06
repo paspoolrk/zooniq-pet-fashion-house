@@ -1,0 +1,63 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const distDir = path.resolve(__dirname, '../dist');
+const template = fs.readFileSync(path.join(distDir, 'index.html'), 'utf-8');
+
+const ROUTES = [
+  {
+    route: '/',
+    title: 'ZOONIQ — PET FASHION HOUSE | Paws. Pose. Slay.',
+    description:
+      'Bespoke Banarasi sherwanis, silent-snap feline silks, and Savile tuxedos tailored to your pet’s exact breed morphology.',
+  },
+  {
+    route: '/dogs',
+    title: 'Luxury Dog Couture & Sherwanis | ZOONIQ — PET FASHION HOUSE',
+    description:
+      'Shop breed-tailored dog sherwanis, Bandhgalas, kurtas, and tuxedos crafted in India.',
+  },
+  {
+    route: '/cats',
+    title: 'Silent-Snap Cat Couture & Silks | ZOONIQ — PET FASHION HOUSE',
+    description:
+      'Featherlight cat kurtas, sweaters, and Banarasi capes with silent snaps for feline agility.',
+  },
+  {
+    route: '/utsav',
+    title: 'Utsav Indian Ethnic Pet Wear | ZOONIQ — PET FASHION HOUSE',
+    description:
+      'Festive Diwali, Shaadi, and Haldi pet couture in Banarasi brocade and raw silk.',
+  },
+  {
+    route: '/bespoke',
+    title: 'Bespoke Atelier & Custom Stitching | ZOONIQ — PET FASHION HOUSE',
+    description:
+      'Commission custom-tailored pet sherwanis, Banarasi lehengas, and tuxedos with exact breed measurements.',
+  },
+  {
+    route: '/policies/returns',
+    title: 'No-Return & Hygiene Policy | ZOONIQ — PET FASHION HOUSE',
+    description:
+      'Strict No-Return Policy for pet hygiene and custom-stitched outfits, with a 48-hour damaged/wrong-item exception with unboxing video.',
+  },
+];
+
+for (const entry of ROUTES) {
+  let html = template.replace(
+    /<title>.*?<\/title>/s,
+    `<title>${entry.title}</title>\n    <meta name="description" content="${entry.description}" />`
+  );
+
+  if (entry.route === '/') {
+    fs.writeFileSync(path.join(distDir, 'index.html'), html);
+  } else {
+    const targetDir = path.join(distDir, entry.route.replace(/^\/+/, ''));
+    fs.mkdirSync(targetDir, { recursive: true });
+    fs.writeFileSync(path.join(targetDir, 'index.html'), html);
+  }
+}
+
+console.log(`Prerendered ${ROUTES.length} SEO routes in dist/`);

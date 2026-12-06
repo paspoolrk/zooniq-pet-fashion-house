@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { X, Plus, Minus, Trash2, MessageCircle, CheckCircle2 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { apiFetch } from '../api/client';
@@ -12,6 +13,7 @@ export function CartDrawer() {
   const [shippingAddress, setShippingAddress] = useState('');
   const [city, setCity] = useState('');
   const [pincode, setPincode] = useState('');
+  const [policyAccepted, setPolicyAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<OrderDto | null>(null);
@@ -32,6 +34,7 @@ export function CartDrawer() {
           shippingAddress,
           city,
           pincode,
+          policyAccepted,
           items: items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
         }),
       });
@@ -198,9 +201,29 @@ export function CartDrawer() {
                   />
                 </div>
 
+                <label className="flex items-start gap-2 text-xs text-espresso/85 cursor-pointer pt-1">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={policyAccepted}
+                    onChange={(e) => setPolicyAccepted(e.target.checked)}
+                    className="mt-0.5 accent-emeraldRoyal w-4 h-4 shrink-0"
+                  />
+                  <span>
+                    I have checked my pet&apos;s measurements and agree to ZOONIQ&apos;s{' '}
+                    <Link
+                      to="/policies/returns"
+                      onClick={() => setDrawerOpen(false)}
+                      className="text-maroonRegal font-semibold underline"
+                    >
+                      No-Return &amp; Hygiene Policy
+                    </Link>.
+                  </span>
+                </label>
+
                 <button
                   type="submit"
-                  disabled={submitting}
+                  disabled={submitting || !policyAccepted}
                   className="w-full py-3 rounded-xl bg-emeraldRoyal text-ivory font-semibold text-sm hover:bg-emeraldRoyal/90 disabled:opacity-50 transition-colors"
                 >
                   {submitting ? 'Reserving Order...' : 'Place Order & Pay via WhatsApp + UPI'}

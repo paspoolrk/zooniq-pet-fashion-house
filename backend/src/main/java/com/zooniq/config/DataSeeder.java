@@ -4,10 +4,13 @@ import com.zooniq.domain.*;
 import com.zooniq.repository.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 
 @Component
@@ -18,7 +21,10 @@ public class DataSeeder implements CommandLineRunner {
     private final ClothStyleRepository clothStyleRepository;
     private final BreedProfileRepository breedProfileRepository;
     private final ProductRepository productRepository;
+    private final OrderRepository orderRepository;
+    private final OrderReviewRepository orderReviewRepository;
     private final PasswordEncoder passwordEncoder;
+    private final Environment environment;
 
     @Value("${app.admin.email:}")
     private String adminEmail;
@@ -35,13 +41,19 @@ public class DataSeeder implements CommandLineRunner {
             ClothStyleRepository clothStyleRepository,
             BreedProfileRepository breedProfileRepository,
             ProductRepository productRepository,
-            PasswordEncoder passwordEncoder) {
+            OrderRepository orderRepository,
+            OrderReviewRepository orderReviewRepository,
+            PasswordEncoder passwordEncoder,
+            Environment environment) {
         this.userRepository = userRepository;
         this.brandRepository = brandRepository;
         this.clothStyleRepository = clothStyleRepository;
         this.breedProfileRepository = breedProfileRepository;
         this.productRepository = productRepository;
+        this.orderRepository = orderRepository;
+        this.orderReviewRepository = orderReviewRepository;
         this.passwordEncoder = passwordEncoder;
+        this.environment = environment;
     }
 
     @Override
@@ -50,6 +62,9 @@ public class DataSeeder implements CommandLineRunner {
         seedAdmin();
         seedBreeds();
         seedCatalog();
+        if (environment.acceptsProfiles(Profiles.of("dev", "test"))) {
+            seedFeaturedTestimonials();
+        }
     }
 
     private void seedAdmin() {
@@ -285,5 +300,69 @@ public class DataSeeder implements CommandLineRunner {
         v.setStockQty(stock);
         v.setLowStockThreshold(threshold);
         return v;
+    }
+
+    private void seedFeaturedTestimonials() {
+        if (orderReviewRepository.count() > 0) {
+            return;
+        }
+        List<Product> products = productRepository.findAll();
+        if (products.size() < 3) {
+            return;
+        }
+
+        Order sampleDelivered = new Order();
+        sampleDelivered.setOrderNumber("ZNQ-2026-1001");
+        sampleDelivered.setCustomerName("Ananya Deshmukh");
+        sampleDelivered.setCustomerPhone("9800001001");
+        sampleDelivered.setCustomerEmail("ananya@example.com");
+        sampleDelivered.setShippingAddress("18 Koregaon Park");
+        sampleDelivered.setCity("Pune");
+        sampleDelivered.setPincode("411001");
+        sampleDelivered.setPaymentMethod("WHATSAPP_UPI");
+        sampleDelivered.setPaymentStatus("PAID");
+        sampleDelivered.setOrderStatus("DELIVERED");
+        sampleDelivered.setTotalInr(7497);
+        sampleDelivered.setPolicyAcceptedAt(Instant.now());
+
+        for (int i = 0; i < 3; i++) {
+            Product p = products.get(i);
+            ProductVariant v = p.getVariants().getFirst();
+            OrderItem oi = new OrderItem();
+            oi.setOrder(sampleDelivered);
+            oi.setVariant(v);
+            oi.setProductName(p.getName());
+            oi.setSize(v.getSize());
+            oi.setColor(v.getColor());
+            oi.setQuantity(1);
+            oi.setUnitPriceInr(v.getPriceInr());
+            sampleDelivered.getItems().add(oi);
+        }
+        orderRepository.save(sampleDelivered);
+
+        saveTestimonial(sampleDelivered, products.get(0), "Ananya Deshmukh", "Simba", "Golden Retriever",
+                5, "TRUE_TO_SIZE", "Simba stole the show at our sangeet! The mulmul lining kept him cool and the gold zari looked regal.", "/products/sherwani.jpg");
+        saveTestimonial(sampleDelivered, products.get(1), "Rohan Kulkarni", "Coco", "Shih Tzu",
+                5, "TRUE_TO_SIZE", "Zero Velcro tugging on Coco's long coat—the silent snaps and Banarasi drape fit like a dream.", "/products/lehenga.jpg");
+        saveTestimonial(sampleDelivered, products.get(2), "Priya Menon", "Bruno", "Pug",
+                5, "TRUE_TO_SIZE", "Finally a tuxedo tailored for a Pug's broad chest! Tail curl stays completely free.", "/products/tuxedo.jpg");
+    }
+
+    private void saveTestimonial(Order order, Product product, String customerName, String petName,
+                                 String breedName, int rating, String fit, String comment, String photoUrl) {
+        OrderReview r = new OrderReview();
+        r.setOrder(order);
+        r.setProduct(product);
+        r.setCustomerName(customerName);
+        r.setPetName(petName);
+        r.setBreedName(breedName);
+        r.setRating(rating);
+        r.setFitFeedback(fit);
+        r.setComment(comment);
+        r.setPetPhotoUrl(photoUrl);
+        r.setVerifiedPurchase(true);
+        r.setApproved(true);
+        r.setFeaturedTestimonial(true);
+        orderReviewRepository.save(r);
     }
 }

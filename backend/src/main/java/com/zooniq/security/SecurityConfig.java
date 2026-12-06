@@ -48,8 +48,8 @@ public class SecurityConfig {
                 .exceptionHandling(eh -> eh.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/login", "/api/auth/refresh", "/api/auth/logout").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/products/**", "/api/catalog/**", "/api/breeds/**", "/api/uploads/**", "/api/orders/track", "/api/custom-orders/track").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/orders", "/api/custom-orders").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/products/**", "/api/catalog/**", "/api/breeds/**", "/api/uploads/**", "/api/orders/track", "/api/custom-orders/track", "/api/reviews/**", "/api/seo/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/orders", "/api/custom-orders", "/api/reviews").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )

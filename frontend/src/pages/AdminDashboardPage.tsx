@@ -10,6 +10,9 @@ import {
   MessageCircle,
   ZoomIn,
   X,
+  Star,
+  CheckCircle2,
+  Sparkles,
 } from 'lucide-react';
 import { apiFetch, assetUrl, setAccessToken, tryRefreshToken } from '../api/client';
 import {
@@ -19,10 +22,11 @@ import {
   CustomOrderDto,
   OrderDto,
   Product,
+  ReviewDto,
   StitchingStatus,
 } from '../types';
 
-type Tab = 'OVERVIEW' | 'PRODUCTS' | 'BRANDS' | 'STYLES' | 'BESPOKE' | 'ORDERS';
+type Tab = 'OVERVIEW' | 'PRODUCTS' | 'BRANDS' | 'STYLES' | 'BESPOKE' | 'ORDERS' | 'REVIEWS';
 
 export function AdminDashboardPage() {
   const navigate = useNavigate();
@@ -36,6 +40,7 @@ export function AdminDashboardPage() {
   const [styles, setStyles] = useState<ClothStyle[]>([]);
   const [customOrders, setCustomOrders] = useState<CustomOrderDto[]>([]);
   const [orders, setOrders] = useState<OrderDto[]>([]);
+  const [reviews, setReviews] = useState<ReviewDto[]>([]);
 
   // Modals / previews
   const [zoomPhoto, setZoomPhoto] = useState<string | null>(null);
@@ -70,13 +75,14 @@ export function AdminDashboardPage() {
 
   const loadAll = useCallback(async () => {
     try {
-      const [k, p, b, s, c, o] = await Promise.all([
+      const [k, p, b, s, c, o, r] = await Promise.all([
         apiFetch<AdminKpis>('/api/admin/kpis'),
         apiFetch<Product[]>('/api/admin/products'),
         apiFetch<Brand[]>('/api/admin/brands'),
         apiFetch<ClothStyle[]>('/api/admin/cloth-styles'),
         apiFetch<CustomOrderDto[]>('/api/admin/custom-orders'),
         apiFetch<OrderDto[]>('/api/admin/orders'),
+        apiFetch<ReviewDto[]>('/api/admin/reviews'),
       ]);
       setKpis(k);
       setProducts(p);
@@ -84,6 +90,7 @@ export function AdminDashboardPage() {
       setStyles(s);
       setCustomOrders(c);
       setOrders(o);
+      setReviews(r);
       if (!prodBrandId && b.length > 0) setProdBrandId(String(b[0].id));
       if (!prodStyleId && s.length > 0) setProdStyleId(String(s[0].id));
     } catch (err) {
@@ -225,6 +232,21 @@ export function AdminDashboardPage() {
     await loadAll();
   };
 
+  const handleToggleApproveReview = async (id: number) => {
+    await apiFetch(`/api/admin/reviews/${id}/approve`, { method: 'PATCH' });
+    await loadAll();
+  };
+
+  const handleToggleFeatureReview = async (id: number) => {
+    await apiFetch(`/api/admin/reviews/${id}/feature`, { method: 'PATCH' });
+    await loadAll();
+  };
+
+  const handleDeleteReview = async (id: number) => {
+    await apiFetch(`/api/admin/reviews/${id}`, { method: 'DELETE' });
+    await loadAll();
+  };
+
   if (!authorized) return null;
 
   return (
@@ -249,7 +271,7 @@ export function AdminDashboardPage() {
 
       {/* Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-goldBurnished/30 pb-3 no-print">
-        {(['OVERVIEW', 'PRODUCTS', 'BRANDS', 'STYLES', 'BESPOKE', 'ORDERS'] as Tab[]).map((t) => (
+        {(['OVERVIEW', 'PRODUCTS', 'BRANDS', 'STYLES', 'BESPOKE', 'ORDERS', 'REVIEWS'] as Tab[]).map((t) => (
           <button
             key={t}
             type="button"
@@ -260,7 +282,11 @@ export function AdminDashboardPage() {
                 : 'bg-champagne/70 text-espresso hover:bg-champagne'
             }`}
           >
-            {t === 'BESPOKE' ? `Bespoke Stitching (${customOrders.length})` : t}
+            {t === 'BESPOKE'
+              ? `Bespoke Stitching (${customOrders.length})`
+              : t === 'REVIEWS'
+                ? `Reviews & Testimonials (${reviews.length})`
+                : t}
           </button>
         ))}
       </div>
@@ -756,6 +782,75 @@ export function AdminDashboardPage() {
                       )
                     )}
                   </select>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {/* REVIEWS & TESTIMONIALS */}
+      {tab === 'REVIEWS' && (
+        <div className="space-y-3 no-print">
+          {reviews.length === 0 ? (
+            <p className="text-sm text-espresso/70">No customer reviews submitted yet.</p>
+          ) : (
+            reviews.map((r) => (
+              <div
+                key={r.id}
+                className="p-5 rounded-2xl bg-champagne/40 border border-goldBurnished/30 flex flex-col md:flex-row md:items-center justify-between gap-4"
+              >
+                <div className="space-y-1 text-sm">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs font-bold text-emeraldRoyal">{r.orderNumber}</span>
+                    <span className="inline-flex items-center gap-0.5 text-goldBurnished">
+                      {Array.from({ length: r.rating }).map((_, idx) => (
+                        <Star key={idx} className="w-3.5 h-3.5 fill-goldBurnished" />
+                      ))}
+                    </span>
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-ivory border border-goldBurnished/30">
+                      {r.fitFeedback}
+                    </span>
+                  </div>
+                  <p className="font-semibold">
+                    {r.customerName} · {r.petName} ({r.breedName}) — <span className="text-emeraldRoyal">{r.productName}</span>
+                  </p>
+                  <p className="text-xs text-espresso/80">&ldquo;{r.comment}&rdquo;</p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleApproveReview(r.id)}
+                    className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold border ${
+                      r.approved
+                        ? 'bg-emeraldRoyal text-ivory border-emeraldRoyal'
+                        : 'bg-ivory text-espresso border-goldBurnished/40'
+                    }`}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    {r.approved ? 'Approved' : 'Approve'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleFeatureReview(r.id)}
+                    className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold border ${
+                      r.featuredTestimonial
+                        ? 'bg-maroonRegal text-ivory border-maroonRegal'
+                        : 'bg-ivory text-espresso border-goldBurnished/40'
+                    }`}
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    {r.featuredTestimonial ? 'Featured' : 'Feature on Home'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteReview(r.id)}
+                    className="p-2 rounded-xl text-maroonRegal hover:bg-maroonRegal/10"
+                    title="Delete review"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
                 </div>
               </div>
             ))
