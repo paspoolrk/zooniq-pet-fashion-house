@@ -34,7 +34,7 @@ app:
     password: ${ADMIN_PASSWORD:}
     name: ${ADMIN_NAME:Zooniq Atelier Admin}
   checkout:
-    whatsapp-number: ${WHATSAPP_BUSINESS_NUMBER:919876543210}
+    whatsapp-number: ${WHATSAPP_BUSINESS_NUMBER:918217052697}
     upi-id: ${UPI_ID:zooniq@upi}
   upload:
     dir: ${UPLOAD_DIR:./uploads}

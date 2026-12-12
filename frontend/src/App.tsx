@@ -15,7 +15,7 @@ import { AdminLoginPage } from './pages/AdminLoginPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 
 export function App() {
-  const whatsappNumber = import.meta.env.VITE_WHATSAPP_BUSINESS_NUMBER || '919876543210';
+  const whatsappNumber = import.meta.env.VITE_WHATSAPP_BUSINESS_NUMBER || '918217052697';
   const instagramUrl = import.meta.env.VITE_INSTAGRAM_URL || 'https://www.instagram.com/zooniq_pet_fashion_house/';
   const facebookUrl = import.meta.env.VITE_FACEBOOK_URL || 'https://www.facebook.com/profile.php?id=61597221131200';
   const customWaUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(

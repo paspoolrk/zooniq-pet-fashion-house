@@ -26,6 +26,6 @@ services:
       - key: FRONTEND_URL
         sync: false
       - key: WHATSAPP_BUSINESS_NUMBER
-        value: "919876543210"
+        value: "918217052697"
       - key: UPI_ID
         value: "zooniq@upi"

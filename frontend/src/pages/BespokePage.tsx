@@ -407,7 +407,7 @@ export function BespokePage() {
             </button>
 
             <a
-              href={`https://wa.me/${import.meta.env.VITE_WHATSAPP_BUSINESS_NUMBER || '919876543210'}?text=${encodeURIComponent(
+              href={`https://wa.me/${import.meta.env.VITE_WHATSAPP_BUSINESS_NUMBER || '918217052697'}?text=${encodeURIComponent(
                 `Namaste ZOONIQ Atelier! 🐾✨\nI'd like a custom-stitched ${selectedStyle?.name || 'outfit'} for ${petName || 'my pet'} (${breed}, ${morphologyCut}).\nMeasurements: Neck ${neckCm}cm, Chest ${chestCm}cm, Back ${backLengthCm}cm\nPalette: ${fabricColorPreference}\nOccasion: ${occasion}`
               )}`}
               target="_blank"

@@ -214,7 +214,7 @@ export function ProductDetailPage() {
                         Enter Custom Measurements
                       </button>
                       <a
-                        href={`https://wa.me/${import.meta.env.VITE_WHATSAPP_BUSINESS_NUMBER || '919876543210'}?text=${encodeURIComponent(
+                        href={`https://wa.me/${import.meta.env.VITE_WHATSAPP_BUSINESS_NUMBER || '918217052697'}?text=${encodeURIComponent(
                           `Namaste ZOONIQ! I want to order *${product.name}* (${activeVariant.color}) in a Custom Fit size with my pet's measurements.`
                         )}`}
                         target="_blank"

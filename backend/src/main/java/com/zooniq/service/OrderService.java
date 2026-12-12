@@ -30,7 +30,7 @@ public class OrderService {
     public OrderService(
             OrderRepository orderRepository,
             ProductVariantRepository variantRepository,
-            @Value("${app.checkout.whatsapp-number:919876543210}") String whatsappBusinessNumber,
+            @Value("${app.checkout.whatsapp-number:918217052697}") String whatsappBusinessNumber,
             @Value("${app.checkout.upi-id:zooniq@upi}") String upiId) {
         this.orderRepository = orderRepository;
         this.variantRepository = variantRepository;
