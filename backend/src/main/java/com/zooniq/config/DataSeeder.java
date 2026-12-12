@@ -157,7 +157,7 @@ public class DataSeeder implements CommandLineRunner {
                 "Noor Maroon Banarasi Lehenga-Cape",
                 "noor-maroon-banarasi-lehenga-cape",
                 "Regal Maroon Banarasi brocade cape-lehenga accented with antique gold gota patti and zero-chafe belly strap.",
-                "BOTH", utsavRoyal, lehenga, "Utsav Couture", "Diwali", "Silent Snaps",
+                "DOG", utsavRoyal, lehenga, "Utsav Couture", "Diwali", "Silent Snaps",
                 2699, "/products/lehenga.jpg", true,
                 List.of(
                         variant("XS", "Regal Maroon", "ZNQ-LEH-MR-XS", 2499, 5, 3),
@@ -183,7 +183,7 @@ public class DataSeeder implements CommandLineRunner {
                 "Haldi Marigold Chanderi Kurta",
                 "haldi-marigold-chanderi-kurta",
                 "Featherlight Chanderi silk-cotton kurta in warm marigold & ivory for sunny Haldi ceremonies.",
-                "BOTH", pawsAndLoom, kurta, "Utsav Couture", "Haldi", "Silent Snaps",
+                "DOG", pawsAndLoom, kurta, "Utsav Couture", "Haldi", "Silent Snaps",
                 1699, "/products/kurta.jpg", true,
                 List.of(
                         variant("XS", "Marigold Ivory", "ZNQ-KUR-MI-XS", 1599, 10, 3),
