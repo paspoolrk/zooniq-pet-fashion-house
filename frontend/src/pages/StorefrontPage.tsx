@@ -118,14 +118,29 @@ export function StorefrontPage({
             path: '/',
           };
 
+  const homeOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://zooniq.store';
   const orgJsonLd = !presetSpecies && !presetEthnicOnly
-    ? {
-        '@context': 'https://schema.org',
-        '@type': 'Organization',
-        name: 'ZOONIQ — PET FASHION HOUSE',
-        slogan: 'Paws. Pose. Slay.',
-        url: typeof window !== 'undefined' ? window.location.origin : 'https://zooniq-pet-fashion-house.pages.dev',
-      }
+    ? [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'Organization',
+          name: 'ZOONIQ — PET FASHION HOUSE',
+          slogan: 'Paws. Pose. Slay.',
+          url: homeOrigin,
+          logo: `${homeOrigin}/zooniq-splash.jpg`,
+        },
+        {
+          '@context': 'https://schema.org',
+          '@type': 'WebSite',
+          name: 'ZOONIQ — PET FASHION HOUSE',
+          url: homeOrigin,
+          potentialAction: {
+            '@type': 'SearchAction',
+            target: `${homeOrigin}/?q={search_term_string}`,
+            'query-input': 'required name=search_term_string',
+          },
+        },
+      ]
     : undefined;
 
   return (
@@ -444,6 +459,7 @@ export function StorefrontPage({
                       <img
                         src={product.imageUrl}
                         alt={product.name}
+                        loading="lazy"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                       <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-espresso/35 to-transparent pointer-events-none" />

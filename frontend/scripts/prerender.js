@@ -45,6 +45,29 @@ const ROUTES = [
   },
 ];
 
+const BREED_SLUGS = [
+  ['golden-retriever', 'Golden Retriever'],
+  ['shih-tzu', 'Shih Tzu'],
+  ['pug', 'Pug'],
+  ['beagle', 'Beagle'],
+  ['dachshund', 'Dachshund'],
+  ['pomeranian', 'Pomeranian'],
+  ['indian-pariah-indie', 'Indian Pariah / Indie'],
+  ['labrador-retriever', 'Labrador Retriever'],
+  ['persian-cat', 'Persian Cat'],
+  ['indie-cat', 'Indie Cat'],
+  ['maine-coon', 'Maine Coon'],
+  ['siamese-cat', 'Siamese Cat'],
+];
+
+for (const [slug, name] of BREED_SLUGS) {
+  ROUTES.push({
+    route: `/breed/${slug}`,
+    title: `${name} Clothes, Sherwanis & Size Guide | ZOONIQ — PET FASHION HOUSE`,
+    description: `Shop breed-tailored Indian ethnic wear, sherwanis, and tuxedos sized specifically for ${name} morphology.`,
+  });
+}
+
 for (const entry of ROUTES) {
   let html = template.replace(
     /<title>.*?<\/title>/s,

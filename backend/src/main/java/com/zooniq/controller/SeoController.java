@@ -1,6 +1,8 @@
 package com.zooniq.controller;
 
+import com.zooniq.domain.BreedProfile;
 import com.zooniq.domain.Product;
+import com.zooniq.repository.BreedProfileRepository;
 import com.zooniq.repository.ProductRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
@@ -9,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Locale;
 
 @RestController
 @RequestMapping("/api/seo")
@@ -27,13 +30,16 @@ public class SeoController {
     );
 
     private final ProductRepository productRepository;
+    private final BreedProfileRepository breedProfileRepository;
     private final String frontendUrl;
 
     public SeoController(
             ProductRepository productRepository,
+            BreedProfileRepository breedProfileRepository,
             @Value("${app.cors.frontend-url:http://localhost:5173}") String frontendUrl) {
         this.productRepository = productRepository;
-        this.frontendUrl = frontendUrl.replaceAll("/+$", "");
+        this.breedProfileRepository = breedProfileRepository;
+        this.frontendUrl = frontendUrl.split(",")[0].trim().replaceAll("/+$", "");
     }
 
     @GetMapping(value = "/sitemap.xml", produces = MediaType.APPLICATION_XML_VALUE)
@@ -50,6 +56,13 @@ public class SeoController {
                 (root, query, cb) -> cb.isTrue(root.get("active")));
         for (Product product : activeProducts) {
             appendUrl(xml, frontendUrl + "/product/" + escapeXml(product.getSlug()), "0.9");
+        }
+
+        for (BreedProfile breed : breedProfileRepository.findAll()) {
+            String slug = breed.getBreedName().toLowerCase(Locale.ROOT)
+                    .replaceAll("[^a-z0-9]+", "-")
+                    .replaceAll("(^-|-$)", "");
+            appendUrl(xml, frontendUrl + "/breed/" + escapeXml(slug), "0.8");
         }
 
         xml.append("</urlset>");

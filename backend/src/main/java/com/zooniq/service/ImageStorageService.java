@@ -35,18 +35,53 @@ public class ImageStorageService {
         if (contentType == null || !ALLOWED_MIME_TYPES.contains(contentType.toLowerCase())) {
             throw new IllegalArgumentException("Only JPEG, PNG, or WebP images are allowed.");
         }
-        String ext = switch (contentType.toLowerCase()) {
+
+        byte[] bytes;
+        try {
+            bytes = file.getBytes();
+        } catch (IOException ex) {
+            throw new IllegalStateException("Failed to read uploaded image", ex);
+        }
+
+        String normalizedMime = contentType.toLowerCase();
+        if (!matchesMagicBytes(normalizedMime, bytes)) {
+            throw new IllegalArgumentException("Uploaded file content does not match declared image type.");
+        }
+
+        String ext = switch (normalizedMime) {
             case "image/png" -> ".png";
             case "image/webp" -> ".webp";
             default -> ".jpg";
         };
         String filename = UUID.randomUUID() + ext;
         try {
-            Files.copy(file.getInputStream(), uploadRoot.resolve(filename));
+            Files.write(uploadRoot.resolve(filename), bytes);
             return filename;
         } catch (IOException ex) {
             throw new IllegalStateException("Failed to store uploaded image", ex);
         }
+    }
+
+    private boolean matchesMagicBytes(String mime, byte[] bytes) {
+        return switch (mime) {
+            case "image/jpeg" -> bytes.length >= 3
+                    && (bytes[0] & 0xFF) == 0xFF
+                    && (bytes[1] & 0xFF) == 0xD8
+                    && (bytes[2] & 0xFF) == 0xFF;
+            case "image/png" -> bytes.length >= 8
+                    && (bytes[0] & 0xFF) == 0x89
+                    && bytes[1] == 0x50
+                    && bytes[2] == 0x4E
+                    && bytes[3] == 0x47
+                    && bytes[4] == 0x0D
+                    && bytes[5] == 0x0A
+                    && bytes[6] == 0x1A
+                    && bytes[7] == 0x0A;
+            case "image/webp" -> bytes.length >= 12
+                    && bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F'
+                    && bytes[8] == 'W' && bytes[9] == 'E' && bytes[10] == 'B' && bytes[11] == 'P';
+            default -> false;
+        };
     }
 
     public Path resolveUploadPath(String filename) {

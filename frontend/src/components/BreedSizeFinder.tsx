@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Ruler, Scissors, Sparkles } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { BreedProfile } from '../types';
+import { slugifyBreed } from '../pages/BreedLandingPage';
 
 type BuildType = 'SLIM' | 'STANDARD' | 'BROAD';
 
@@ -163,10 +164,18 @@ export function BreedSizeFinder() {
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-goldBurnished/20">
-              <p className="text-xs text-espresso/80 flex items-start gap-2">
-                <Sparkles className="w-4 h-4 text-goldBurnished shrink-0 mt-0.5" />
-                <span><strong>Tailor Tip:</strong> {selectedBreed.tailorTip}</span>
-              </p>
+              <div className="text-xs text-espresso/80 space-y-1">
+                <p className="flex items-start gap-2">
+                  <Sparkles className="w-4 h-4 text-goldBurnished shrink-0 mt-0.5" />
+                  <span><strong>Tailor Tip:</strong> {selectedBreed.tailorTip}</span>
+                </p>
+                <Link
+                  to={`/breed/${slugifyBreed(selectedBreed.breedName)}`}
+                  className="inline-block text-emeraldRoyal font-semibold hover:underline pl-6"
+                >
+                  View {selectedBreed.breedName} Size Guide &amp; Outfits →
+                </Link>
+              </div>
               <button
                 type="button"
                 onClick={handlePrefillBespoke}

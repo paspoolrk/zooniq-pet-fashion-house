@@ -29,14 +29,17 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         String path = request.getRequestURI();
         boolean isAuth = path.startsWith("/api/auth/");
         boolean isOrderCreate = path.equals("/api/orders") && "POST".equalsIgnoreCase(request.getMethod());
+        boolean isUploadWrite = (path.equals("/api/custom-orders") || path.equals("/api/reviews"))
+                && "POST".equalsIgnoreCase(request.getMethod());
 
-        if (!isAuth && !isOrderCreate) {
+        if (!isAuth && !isOrderCreate && !isUploadWrite) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        String clientKey = resolveClientIp(request) + ":" + (isAuth ? "auth" : "orders");
-        int capacity = isAuth ? 25 : 20;
+        String bucketType = isAuth ? "auth" : (isOrderCreate ? "orders" : "uploads");
+        String clientKey = resolveClientIp(request) + ":" + bucketType;
+        int capacity = isAuth ? 25 : (isOrderCreate ? 20 : 15);
         Bucket bucket = buckets.computeIfAbsent(clientKey, k -> Bucket.builder()
                 .addLimit(Bandwidth.builder()
                         .capacity(capacity)

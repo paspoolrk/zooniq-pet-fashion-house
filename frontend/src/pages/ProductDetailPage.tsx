@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Star, ShoppingBag, Scissors, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { Star, ShoppingBag, Scissors, CheckCircle2, ArrowLeft, MessageCircle } from 'lucide-react';
 import { apiFetch, assetUrl } from '../api/client';
 import { Product, ProductReviewsResponse, ProductVariant } from '../types';
 import { useCart } from '../context/CartContext';
@@ -13,6 +13,7 @@ export function ProductDetailPage() {
 
   const [product, setProduct] = useState<Product | null>(null);
   const [selectedVariantId, setSelectedVariantId] = useState<number | null>(null);
+  const [customFitSelected, setCustomFitSelected] = useState(false);
   const [reviewsData, setReviewsData] = useState<ProductReviewsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -167,9 +168,12 @@ export function ProductDetailPage() {
                       <button
                         key={v.id}
                         type="button"
-                        onClick={() => setSelectedVariantId(v.id)}
+                        onClick={() => {
+                          setCustomFitSelected(false);
+                          setSelectedVariantId(v.id);
+                        }}
                         className={`px-4 py-2 rounded-xl text-xs font-semibold border transition-colors ${
-                          activeVariant.id === v.id
+                          !customFitSelected && activeVariant.id === v.id
                             ? 'bg-emeraldRoyal text-ivory border-emeraldRoyal'
                             : 'bg-ivory border-goldBurnished/35 text-espresso'
                         }`}
@@ -177,10 +181,52 @@ export function ProductDetailPage() {
                         {v.size}
                       </button>
                     ))}
+                    <button
+                      type="button"
+                      onClick={() => setCustomFitSelected(true)}
+                      className={`px-4 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors ${
+                        customFitSelected
+                          ? 'bg-maroonRegal text-ivory border-maroonRegal'
+                          : 'bg-champagne/60 border-goldBurnished/45 text-maroonRegal hover:bg-maroonRegal/10'
+                      }`}
+                    >
+                      <Scissors className="w-3.5 h-3.5" /> Custom Fit
+                    </button>
                   </div>
                 </div>
 
-                {activeVariant.stockQty > 0 ? (
+                {customFitSelected ? (
+                  <div className="bg-champagne/70 border border-goldBurnished/50 rounded-2xl p-4 space-y-3">
+                    <p className="text-xs text-espresso/85 leading-relaxed">
+                      <strong>Made-to-Measure Atelier Fit:</strong> Ready-to-wear sizes stay fast-dispatch, while <strong>Custom Fit</strong> tailors this exact design to your pet&apos;s Neck, Chest &amp; Back measurements (5–8 business days).
+                    </p>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigate(
+                            `/bespoke?clothStyleId=${product.clothStyleId}&occasion=${encodeURIComponent(product.occasion)}&fabric=${encodeURIComponent(`${product.name} (${activeVariant.color})`)}`
+                          )
+                        }
+                        className="flex-1 py-3 px-4 rounded-xl bg-maroonRegal text-ivory text-xs font-semibold inline-flex items-center justify-center gap-2 hover:bg-maroonRegal/90"
+                      >
+                        <Scissors className="w-4 h-4" />
+                        Enter Custom Measurements
+                      </button>
+                      <a
+                        href={`https://wa.me/${import.meta.env.VITE_WHATSAPP_BUSINESS_NUMBER || '919876543210'}?text=${encodeURIComponent(
+                          `Namaste ZOONIQ! I want to order *${product.name}* (${activeVariant.color}) in a Custom Fit size with my pet's measurements.`
+                        )}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="py-3 px-4 rounded-xl bg-emeraldRoyal text-ivory text-xs font-semibold inline-flex items-center justify-center gap-2 hover:bg-emeraldRoyal/90"
+                      >
+                        <MessageCircle className="w-4 h-4 text-goldBurnished" />
+                        Order via WhatsApp
+                      </a>
+                    </div>
+                  </div>
+                ) : activeVariant.stockQty > 0 ? (
                   <button
                     type="button"
                     onClick={() =>

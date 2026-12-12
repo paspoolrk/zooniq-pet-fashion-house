@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Scissors, Upload, Sparkles, CheckCircle2 } from 'lucide-react';
+import { Scissors, Upload, Sparkles, CheckCircle2, MessageCircle } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { BreedProfile, CatalogFilters, CustomOrderDto } from '../types';
 import { SeoHead } from '../components/SeoHead';
@@ -34,7 +34,7 @@ export function BespokePage() {
   );
   const [embroideryText, setEmbroideryText] = useState('');
   const [fabricColorPreference, setFabricColorPreference] = useState(
-    'Royal Emerald Silk & Burnished Gold'
+    searchParams.get('fabric') || 'Royal Emerald Silk & Burnished Gold'
   );
   const [occasion, setOccasion] = useState(
     searchParams.get('occasion') || 'Diwali'
@@ -405,6 +405,18 @@ export function BespokePage() {
             >
               {submitting ? 'Submitting to Master Tailor...' : 'Submit Bespoke Stitching Request'}
             </button>
+
+            <a
+              href={`https://wa.me/${import.meta.env.VITE_WHATSAPP_BUSINESS_NUMBER || '919876543210'}?text=${encodeURIComponent(
+                `Namaste ZOONIQ Atelier! 🐾✨\nI'd like a custom-stitched ${selectedStyle?.name || 'outfit'} for ${petName || 'my pet'} (${breed}, ${morphologyCut}).\nMeasurements: Neck ${neckCm}cm, Chest ${chestCm}cm, Back ${backLengthCm}cm\nPalette: ${fabricColorPreference}\nOccasion: ${occasion}`
+              )}`}
+              target="_blank"
+              rel="noreferrer"
+              className="w-full py-3 rounded-xl bg-champagne border border-goldBurnished/50 text-emeraldRoyal font-semibold text-sm inline-flex items-center justify-center gap-2 hover:bg-champagne/80 transition-colors"
+            >
+              <MessageCircle className="w-4 h-4" />
+              Prefer WhatsApp? Send Custom Request Directly
+            </a>
           </form>
 
           {/* Live ZOONIQ Tailoring Ticket Preview */}

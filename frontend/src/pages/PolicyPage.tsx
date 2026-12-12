@@ -167,7 +167,7 @@ function GrievanceBlock() {
       </p>
       <div className="text-sm space-y-1 pt-1">
         <p><strong>Grievance Officer:</strong> Atelier Compliance Desk — ZOONIQ Pet Fashion House</p>
-        <p className="flex items-center gap-2"><Mail className="w-4 h-4 text-emeraldRoyal" /> grievance@zooniq.in</p>
+        <p className="flex items-center gap-2"><Mail className="w-4 h-4 text-emeraldRoyal" /> support@zooniq.store</p>
         <p className="flex items-center gap-2"><Phone className="w-4 h-4 text-emeraldRoyal" /> +91 98765 43210 (Mon–Sat, 10:00 AM – 6:30 PM IST)</p>
       </div>
     </section>

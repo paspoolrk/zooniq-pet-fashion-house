@@ -20,15 +20,19 @@ export function SeoHead({
   const origin =
     typeof window !== 'undefined' && window.location?.origin
       ? window.location.origin
-      : 'https://zooniq-pet-fashion-house.pages.dev';
+      : 'https://zooniq.store';
   const canonicalUrl = `${origin}${canonicalPath}`;
   const fullImage = image.startsWith('http') ? image : `${origin}${image}`;
+  const gscCode = import.meta.env.VITE_GSC_VERIFICATION;
+
+  const schemas = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 
   return (
     <Helmet>
       <title>{title}</title>
       <meta name="description" content={description} />
       <link rel="canonical" href={canonicalUrl} />
+      {gscCode && <meta name="google-site-verification" content={gscCode} />}
 
       <meta property="og:title" content={title} />
       <meta property="og:description" content={description} />
@@ -42,9 +46,11 @@ export function SeoHead({
       <meta name="twitter:description" content={description} />
       <meta name="twitter:image" content={fullImage} />
 
-      {jsonLd && (
-        <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
-      )}
+      {schemas.map((schema, idx) => (
+        <script key={idx} type="application/ld+json">
+          {JSON.stringify(schema)}
+        </script>
+      ))}
     </Helmet>
   );
 }

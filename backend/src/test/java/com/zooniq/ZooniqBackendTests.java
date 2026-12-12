@@ -8,6 +8,7 @@ import com.zooniq.dto.OrderDtos.CreateOrderRequest;
 import com.zooniq.dto.OrderDtos.OrderItemRequest;
 import com.zooniq.dto.OrderDtos.UpdateOrderStatusRequest;
 import com.zooniq.dto.ReviewDtos.CreateReviewRequest;
+import com.zooniq.repository.BrandRepository;
 import com.zooniq.repository.ClothStyleRepository;
 import com.zooniq.repository.ProductVariantRepository;
 import com.zooniq.service.OrderService;
@@ -38,6 +39,7 @@ class ZooniqBackendTests {
     @Autowired private ObjectMapper objectMapper;
     @Autowired private ProductVariantRepository variantRepository;
     @Autowired private ClothStyleRepository clothStyleRepository;
+    @Autowired private BrandRepository brandRepository;
     @Autowired private OrderService orderService;
 
     @Test
@@ -139,7 +141,8 @@ class ZooniqBackendTests {
                 objectMapper.writeValueAsBytes(req));
 
         MockMultipartFile validPng = new MockMultipartFile(
-                "photo", "nawab.png", "image/png", new byte[]{1, 2, 3, 4});
+                "photo", "nawab.png", "image/png",
+                new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00});
 
         mockMvc.perform(multipart("/api/custom-orders")
                         .file(orderPart)
@@ -147,6 +150,15 @@ class ZooniqBackendTests {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.ticketNumber").isNotEmpty())
                 .andExpect(jsonPath("$.stitchingStatus").value("PENDING_REVIEW"));
+
+        MockMultipartFile spoofedPng = new MockMultipartFile(
+                "photo", "evil.png", "image/png", "not-real-png-bytes".getBytes(StandardCharsets.UTF_8));
+
+        mockMvc.perform(multipart("/api/custom-orders")
+                        .file(orderPart)
+                        .file(spoofedPng))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("does not match")));
 
         MockMultipartFile invalidFile = new MockMultipartFile(
                 "photo", "bad.txt", "text/plain", "not-an-image".getBytes(StandardCharsets.UTF_8));
@@ -221,8 +233,32 @@ class ZooniqBackendTests {
         mockMvc.perform(get("/api/seo/sitemap.xml"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_XML))
+                .andExpect(header().string("X-Frame-Options", "DENY"))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("<urlset")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("/policies/returns")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("/product/")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/product/")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/breed/")));
+    }
+
+    @Test
+    void brandWithLinkedProductsSoftDeletesInsteadOfDeleting() throws Exception {
+        String loginJson = objectMapper.writeValueAsString(
+                new LoginRequest("admin@zooniq.in", "TestAdminPassword123!"));
+        MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginJson))
+                .andExpect(status().isOk())
+                .andReturn();
+        String token = objectMapper.readTree(loginResult.getResponse().getContentAsString())
+                .get("accessToken").asText();
+
+        Long linkedBrandId = brandRepository.findAll().getFirst().getId();
+        mockMvc.perform(delete("/api/admin/brands/" + linkedBrandId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.active").value(false));
+
+        assertThat(brandRepository.findById(linkedBrandId)).isPresent();
     }
 }

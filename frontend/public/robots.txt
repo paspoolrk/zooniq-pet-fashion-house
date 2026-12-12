@@ -5,9 +5,11 @@ Allow: /cats
 Allow: /utsav
 Allow: /bespoke
 Allow: /product/
+Allow: /breed/
 Allow: /policies/
 Disallow: /admin
 Disallow: /admin/
 Disallow: /track-order
 
+Sitemap: https://api.zooniq.store/api/seo/sitemap.xml
 Sitemap: https://zooniq-backend.onrender.com/api/seo/sitemap.xml
