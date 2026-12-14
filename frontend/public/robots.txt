@@ -11,5 +11,6 @@ Disallow: /admin
 Disallow: /admin/
 Disallow: /track-order
 
-Sitemap: https://api.zooniq.store/api/seo/sitemap.xml
+Sitemap: https://www.zooniq.store/sitemap.xml
+Sitemap: https://www.zooniq.store/api/seo/sitemap.xml
 Sitemap: https://zooniq-backend.onrender.com/api/seo/sitemap.xml
