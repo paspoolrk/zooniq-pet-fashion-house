@@ -1,0 +1,4 @@
+Contact: mailto:support@zooniq.store
+Expires: 2027-12-31T23:59:59.000Z
+Preferred-Languages: en
+Canonical: https://www.zooniq.store/.well-known/security.txt
