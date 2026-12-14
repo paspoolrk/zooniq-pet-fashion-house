@@ -65,37 +65,63 @@ export function PolicyPage({ kind }: { kind: PolicyKind }) {
           <article className="bg-champagne/60 border border-goldBurnished/40 rounded-3xl p-6 md:p-10 space-y-6">
             <div className="flex items-center gap-2 text-maroonRegal">
               <ShieldAlert className="w-6 h-6" />
-              <h1 className="font-serif text-3xl font-bold">Strict No-Return &amp; Hygiene Policy</h1>
+              <h1 className="font-serif text-3xl font-bold">Return, Refund &amp; Cancellation Policy</h1>
             </div>
-            <p className="text-sm leading-relaxed text-espresso/85">
-              At <strong>ZOONIQ — PET FASHION HOUSE</strong>, every garment is crafted with skin-safe mulmul, Banarasi silk, or silent-snap closures. To guarantee <strong>100% pet hygiene</strong> (preventing cross-pet transfer of fur, dander, ticks, or skin allergens) and because our bespoke pieces are <strong>custom-stitched to your pet&apos;s exact measurements</strong>, we follow a <strong>strict No-Return and No-Exchange policy</strong> once an order is dispatched.
+            <p className="text-xs text-espresso/70">
+              Drafted in compliance with the <strong>Consumer Protection Act, 2019</strong> and the <strong>Consumer Protection (E-Commerce) Rules, 2020</strong> (India).
             </p>
 
+            {/* 1. Cancellation Windows */}
+            <div className="bg-ivory rounded-2xl p-5 border border-goldBurnished/40 space-y-3">
+              <h2 className="font-serif text-xl font-bold text-emeraldRoyal">
+                1. Order Cancellation Policy (Zero Cancellation Fee)
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                <div className="p-4 rounded-xl bg-champagne/50 border border-goldBurnished/30 space-y-1">
+                  <p className="font-bold text-emeraldRoyal">Ready-to-Wear Garments</p>
+                  <p className="text-xs text-espresso/85 leading-relaxed">
+                    Free self-service cancellation on <Link to="/track-order" className="underline font-semibold">Track Order</Link> within <strong>2 hours</strong> of placing the order, provided it has not been <strong>PACKED</strong> or <strong>SHIPPED</strong>.
+                  </p>
+                </div>
+                <div className="p-4 rounded-xl bg-champagne/50 border border-goldBurnished/30 space-y-1">
+                  <p className="font-bold text-maroonRegal">Bespoke / Custom-Stitched Orders</p>
+                  <p className="text-xs text-espresso/85 leading-relaxed">
+                    Free cancellation <strong>only while status is PENDING_REVIEW</strong>. Once our master tailor begins <strong>FABRIC_CUTTING</strong> or <strong>STITCHING</strong>, custom-cut outfits cannot be cancelled.
+                  </p>
+                </div>
+              </div>
+              <p className="text-xs text-espresso/80">
+                <strong>Refund Timeline:</strong> For pre-paid UPI orders cancelled within the eligible window, 100% of the order amount is refunded to your original UPI ID within <strong>5–7 business days</strong>.
+              </p>
+            </div>
+
+            {/* 2. No-Return Policy */}
+            <div className="space-y-2">
+              <h2 className="font-serif text-xl font-bold text-emeraldRoyal">
+                2. Strict No-Return &amp; Pet Hygiene Policy
+              </h2>
+              <p className="text-sm leading-relaxed text-espresso/85">
+                Every ZOONIQ garment is crafted with skin-safe mulmul, Banarasi silk, or silent-snap closures. To guarantee <strong>100% pet hygiene</strong> (preventing cross-pet transfer of fur, dander, ticks, or skin allergens) and because bespoke pieces are <strong>custom-tailored to your pet&apos;s exact measurements</strong>, we follow a <strong>No-Return and No-Exchange policy</strong> after dispatch — clearly disclosed prior to checkout in accordance with Indian E-Commerce Rules.
+              </p>
+            </div>
+
+            {/* 3. Mandatory Defect / Damage Remedy */}
             <div className="bg-ivory rounded-2xl p-5 border border-goldBurnished/40 space-y-3">
               <h2 className="font-serif text-xl font-bold text-emeraldRoyal flex items-center gap-2">
                 <Video className="w-5 h-5 text-maroonRegal" />
-                48-Hour Damaged / Defective / Wrong Item Exception
+                3. 48-Hour Damaged / Defective / Wrong Item Remedy
               </h2>
               <p className="text-sm text-espresso/85">
-                A free replacement or full UPI refund is provided <strong>only</strong> if you receive a physically damaged, manufacturing-defective, or wrong item/size compared to your order invoice.
+                In line with the Consumer Protection Act, 2019, you are entitled to a <strong>free replacement or full UPI refund</strong> (within 5–7 business days) if you receive a physically damaged, manufacturing-defective, or wrong item/size compared to your invoice.
               </p>
               <ul className="list-disc pl-5 text-sm space-y-1.5 text-espresso/80">
-                <li>You must report the issue within <strong>48 hours of delivery</strong> via WhatsApp or email with your Order Number (`ZNQ-YYYY-XXXX`).</li>
-                <li>A <strong>continuous, unedited 360° unboxing video</strong> (starting from the sealed shipping label before opening) is mandatory to validate damage or wrong-item claims.</li>
+                <li>Report the issue within <strong>48 hours of delivery</strong> via WhatsApp (`+91 82170 52697`) or email (`support@zooniq.store`) with your Order Number (`ZNQ-YYYY-XXXX`).</li>
+                <li>A <strong>continuous, unedited 360° unboxing video</strong> (starting from the sealed shipping label before opening) is mandatory to verify transit damage or wrong-item claims.</li>
                 <li>Garments must remain unworn, unwashed, and free of pet hair, with original ZOONIQ tags intact.</li>
               </ul>
             </div>
 
-            <p className="text-xs text-espresso/75">
-              Unsure about sizing before ordering? Use our interactive{' '}
-              <Link to="/" className="text-emeraldRoyal font-semibold underline">
-                Breed-Based Smart Size Finder
-              </Link>{' '}
-              or commission a tailored fit in the{' '}
-              <Link to="/bespoke" className="text-maroonRegal font-semibold underline">
-                Bespoke Atelier
-              </Link>.
-            </p>
+            <GrievanceBlock />
           </article>
         )}
 

@@ -16,26 +16,33 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.Year;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Service
 public class OrderService {
 
+    private static final Set<String> CUSTOMER_CANCELLABLE_STATUSES = Set.of("PLACED", "CONFIRMED");
+
     private final OrderRepository orderRepository;
     private final ProductVariantRepository variantRepository;
     private final String whatsappBusinessNumber;
     private final String upiId;
+    private final long cancelWindowMinutes;
 
     public OrderService(
             OrderRepository orderRepository,
             ProductVariantRepository variantRepository,
             @Value("${app.checkout.whatsapp-number:918217052697}") String whatsappBusinessNumber,
-            @Value("${app.checkout.upi-id:zooniq@upi}") String upiId) {
+            @Value("${app.checkout.upi-id:zooniq@upi}") String upiId,
+            @Value("${app.checkout.cancel-window-minutes:120}") long cancelWindowMinutes) {
         this.orderRepository = orderRepository;
         this.variantRepository = variantRepository;
         this.whatsappBusinessNumber = whatsappBusinessNumber;
         this.upiId = upiId;
+        this.cancelWindowMinutes = cancelWindowMinutes;
     }
 
     @Transactional
@@ -115,16 +122,52 @@ public class OrderService {
 
         // Auto-restock variants if transitioning into CANCELLED
         if (!"CANCELLED".equals(previousStatus) && "CANCELLED".equals(nextStatus)) {
-            for (OrderItem item : order.getItems()) {
-                ProductVariant variant = item.getVariant();
-                variant.setStockQty(variant.getStockQty() + item.getQuantity());
-                variantRepository.save(variant);
-            }
+            restockOrderItems(order);
+            order.setCancelledAt(Instant.now());
+            order.setCancelledBy("ADMIN");
         }
 
         order.setPaymentStatus(req.paymentStatus());
         order.setOrderStatus(nextStatus);
         return toDto(orderRepository.save(order));
+    }
+
+    @Transactional
+    public OrderDto cancelOrderByCustomer(CancelOrderRequest req) {
+        Order order = orderRepository.findByOrderNumberIgnoreCaseAndCustomerPhone(
+                        req.orderNumber().trim(), normalizePhone(req.phone()))
+                .orElseThrow(() -> new ResourceNotFoundException("No order found matching that order number and phone."));
+
+        if ("CANCELLED".equals(order.getOrderStatus())) {
+            throw new BusinessConflictException("This order is already cancelled.");
+        }
+        if (!CUSTOMER_CANCELLABLE_STATUSES.contains(order.getOrderStatus())) {
+            throw new BusinessConflictException(
+                    "Order cannot be cancelled online once it is " + order.getOrderStatus() + ".");
+        }
+        Instant deadline = order.getCreatedAt().plus(cancelWindowMinutes, ChronoUnit.MINUTES);
+        if (Instant.now().isAfter(deadline)) {
+            throw new BusinessConflictException(
+                    "The " + cancelWindowMinutes + "-minute self-service cancellation window has expired.");
+        }
+
+        restockOrderItems(order);
+        order.setOrderStatus("CANCELLED");
+        order.setPaymentStatus("PAID".equals(order.getPaymentStatus()) ? "REFUND_PENDING" : "CANCELLED");
+        order.setCancelledAt(Instant.now());
+        order.setCancelledBy("CUSTOMER");
+        order.setCancellationReason(
+                req.reason() == null || req.reason().isBlank() ? "Cancelled by customer" : req.reason().trim());
+
+        return toDto(orderRepository.save(order));
+    }
+
+    private void restockOrderItems(Order order) {
+        for (OrderItem item : order.getItems()) {
+            ProductVariant variant = item.getVariant();
+            variant.setStockQty(variant.getStockQty() + item.getQuantity());
+            variantRepository.save(variant);
+        }
     }
 
     private String generateOrderNumber() {
@@ -149,11 +192,16 @@ public class OrderService {
     }
 
     private OrderDto toDto(Order o) {
+        Instant deadline = o.getCreatedAt().plus(cancelWindowMinutes, ChronoUnit.MINUTES);
+        boolean cancellable = CUSTOMER_CANCELLABLE_STATUSES.contains(o.getOrderStatus())
+                && Instant.now().isBefore(deadline);
         return new OrderDto(
                 o.getId(), o.getOrderNumber(), o.getCustomerName(), o.getCustomerPhone(),
                 o.getCustomerEmail(), o.getShippingAddress(), o.getCity(), o.getPincode(),
                 o.getPaymentMethod(), o.getPaymentStatus(), o.getOrderStatus(),
-                o.getTotalInr(), o.getWhatsappUrl(), upiId, o.getCreatedAt(),
+                o.getTotalInr(), o.getWhatsappUrl(), upiId,
+                cancellable, deadline, o.getCancelledAt(), o.getCancellationReason(),
+                o.getCreatedAt(),
                 o.getItems().stream().map(i -> new OrderItemDto(
                         i.getId(), i.getVariant().getProduct().getId(), i.getVariant().getId(), i.getProductName(),
                         i.getSize(), i.getColor(), i.getQuantity(), i.getUnitPriceInr()

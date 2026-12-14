@@ -104,11 +104,15 @@ export interface OrderDto {
   city: string;
   pincode: string;
   paymentMethod: string;
-  paymentStatus: 'PENDING_UPI' | 'PAID' | 'REFUNDED';
+  paymentStatus: 'PENDING_UPI' | 'PAID' | 'REFUND_PENDING' | 'REFUNDED' | 'CANCELLED';
   orderStatus: 'PLACED' | 'CONFIRMED' | 'PACKED' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
   totalInr: number;
   whatsappUrl: string;
   upiId: string;
+  cancellable: boolean;
+  cancelDeadline: string;
+  cancelledAt: string | null;
+  cancellationReason: string | null;
   createdAt: string;
   items: OrderItemDto[];
 }
@@ -118,7 +122,8 @@ export type StitchingStatus =
   | 'FABRIC_CUTTING'
   | 'EMBROIDERY'
   | 'STITCHING'
-  | 'READY_TO_SHIP';
+  | 'READY_TO_SHIP'
+  | 'CANCELLED';
 
 export interface CustomOrderDto {
   id: number;
@@ -144,6 +149,9 @@ export interface CustomOrderDto {
   tailorNotes: string | null;
   estimatedPriceInr: number;
   whatsappCustomerUrl: string;
+  cancellable: boolean;
+  cancelledAt: string | null;
+  cancellationReason: string | null;
   createdAt: string;
   updatedAt: string;
 }

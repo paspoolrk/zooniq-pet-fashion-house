@@ -53,12 +53,22 @@ public class OrderDtos {
             int totalInr,
             String whatsappUrl,
             String upiId,
+            boolean cancellable,
+            Instant cancelDeadline,
+            Instant cancelledAt,
+            String cancellationReason,
             Instant createdAt,
             List<OrderItemDto> items
     ) {}
 
+    public record CancelOrderRequest(
+            @NotBlank String orderNumber,
+            @NotBlank @Pattern(regexp = "^[0-9+\\-\\s]{8,18}$", message = "Invalid phone number") String phone,
+            String reason
+    ) {}
+
     public record UpdateOrderStatusRequest(
-            @NotBlank @Pattern(regexp = "PENDING_UPI|PAID|REFUNDED") String paymentStatus,
+            @NotBlank @Pattern(regexp = "PENDING_UPI|PAID|REFUND_PENDING|REFUNDED|CANCELLED") String paymentStatus,
             @NotBlank @Pattern(regexp = "PLACED|CONFIRMED|PACKED|SHIPPED|DELIVERED|CANCELLED") String orderStatus
     ) {}
 }

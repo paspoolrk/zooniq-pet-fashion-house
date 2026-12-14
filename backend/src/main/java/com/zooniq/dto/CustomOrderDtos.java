@@ -52,12 +52,21 @@ public class CustomOrderDtos {
             String tailorNotes,
             int estimatedPriceInr,
             String whatsappCustomerUrl,
+            boolean cancellable,
+            Instant cancelledAt,
+            String cancellationReason,
             Instant createdAt,
             Instant updatedAt
     ) {}
 
+    public record CancelCustomOrderRequest(
+            @NotBlank String ticketNumber,
+            @NotBlank @Pattern(regexp = "^[0-9+\\-\\s]{8,18}$", message = "Invalid phone number") String phone,
+            String reason
+    ) {}
+
     public record UpdateCustomOrderRequest(
-            @NotBlank @Pattern(regexp = "PENDING_REVIEW|FABRIC_CUTTING|EMBROIDERY|STITCHING|READY_TO_SHIP") String stitchingStatus,
+            @NotBlank @Pattern(regexp = "PENDING_REVIEW|FABRIC_CUTTING|EMBROIDERY|STITCHING|READY_TO_SHIP|CANCELLED") String stitchingStatus,
             String tailorNotes
     ) {}
 

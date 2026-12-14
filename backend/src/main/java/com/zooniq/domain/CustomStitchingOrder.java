@@ -74,6 +74,15 @@ public class CustomStitchingOrder {
     @Column(name = "policy_accepted_at")
     private Instant policyAcceptedAt;
 
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
+
+    @Column(name = "cancellation_reason", length = 500)
+    private String cancellationReason;
+
+    @Column(name = "cancelled_by", length = 20)
+    private String cancelledBy;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
@@ -128,6 +137,12 @@ public class CustomStitchingOrder {
     public void setEstimatedPriceInr(int estimatedPriceInr) { this.estimatedPriceInr = estimatedPriceInr; }
     public Instant getPolicyAcceptedAt() { return policyAcceptedAt; }
     public void setPolicyAcceptedAt(Instant policyAcceptedAt) { this.policyAcceptedAt = policyAcceptedAt; }
+    public Instant getCancelledAt() { return cancelledAt; }
+    public void setCancelledAt(Instant cancelledAt) { this.cancelledAt = cancelledAt; }
+    public String getCancellationReason() { return cancellationReason; }
+    public void setCancellationReason(String cancellationReason) { this.cancellationReason = cancellationReason; }
+    public String getCancelledBy() { return cancelledBy; }
+    public void setCancelledBy(String cancelledBy) { this.cancelledBy = cancelledBy; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

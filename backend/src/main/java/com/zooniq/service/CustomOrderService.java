@@ -3,6 +3,7 @@ package com.zooniq.service;
 import com.zooniq.domain.ClothStyle;
 import com.zooniq.domain.CustomStitchingOrder;
 import com.zooniq.dto.CustomOrderDtos.*;
+import com.zooniq.exception.BusinessConflictException;
 import com.zooniq.exception.ResourceNotFoundException;
 import com.zooniq.repository.*;
 import org.springframework.stereotype.Service;
@@ -95,8 +96,36 @@ public class CustomOrderService {
     public CustomOrderDto updateCustomOrder(Long id, UpdateCustomOrderRequest req) {
         CustomStitchingOrder order = customOrderRepository.findWithStyleById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Bespoke order not found"));
+        if ("CANCELLED".equals(req.stitchingStatus()) && !"CANCELLED".equals(order.getStitchingStatus())) {
+            order.setCancelledAt(Instant.now());
+            order.setCancelledBy("ADMIN");
+        }
         order.setStitchingStatus(req.stitchingStatus());
         order.setTailorNotes(req.tailorNotes());
+        return toDto(customOrderRepository.save(order));
+    }
+
+    @Transactional
+    public CustomOrderDto cancelCustomOrderByCustomer(CancelCustomOrderRequest req) {
+        String normalizedPhone = req.phone().replaceAll("[^0-9+]", "");
+        CustomStitchingOrder order = customOrderRepository
+                .findByTicketNumberIgnoreCaseAndCustomerPhone(req.ticketNumber().trim(), normalizedPhone)
+                .orElseThrow(() -> new ResourceNotFoundException("No bespoke ticket found matching that ticket number and phone."));
+
+        if ("CANCELLED".equals(order.getStitchingStatus())) {
+            throw new BusinessConflictException("This bespoke ticket is already cancelled.");
+        }
+        if (!"PENDING_REVIEW".equals(order.getStitchingStatus())) {
+            throw new BusinessConflictException(
+                    "Your bespoke garment has already entered " + order.getStitchingStatus()
+                            + " and can no longer be cancelled.");
+        }
+
+        order.setStitchingStatus("CANCELLED");
+        order.setCancelledAt(Instant.now());
+        order.setCancelledBy("CUSTOMER");
+        order.setCancellationReason(
+                req.reason() == null || req.reason().isBlank() ? "Cancelled by customer" : req.reason().trim());
         return toDto(customOrderRepository.save(order));
     }
 
@@ -116,7 +145,8 @@ public class CustomOrderService {
                 .toList();
 
         long pendingBespoke = customOrderRepository.findAll().stream()
-                .filter(c -> !"READY_TO_SHIP".equals(c.getStitchingStatus()))
+                .filter(c -> !"READY_TO_SHIP".equals(c.getStitchingStatus())
+                        && !"CANCELLED".equals(c.getStitchingStatus()))
                 .count();
 
         long revenue = orderRepository.findAll().stream()
@@ -168,7 +198,8 @@ public class CustomOrderService {
                 o.getNeckCm(), o.getChestCm(), o.getBackLengthCm(), o.getPreferredSize(),
                 o.getEmbroideryText(), o.getFabricColorPreference(), o.getOccasion(),
                 photoUrl, o.getStitchingStatus(), o.getTailorNotes(), o.getEstimatedPriceInr(),
-                waUrl, o.getCreatedAt(), o.getUpdatedAt()
+                waUrl, "PENDING_REVIEW".equals(o.getStitchingStatus()),
+                o.getCancelledAt(), o.getCancellationReason(), o.getCreatedAt(), o.getUpdatedAt()
         );
     }
 }
