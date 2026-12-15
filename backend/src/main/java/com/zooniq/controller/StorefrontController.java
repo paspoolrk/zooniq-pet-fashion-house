@@ -82,6 +82,11 @@ public class StorefrontController {
         return orderService.trackOrder(orderNumber, phone);
     }
 
+    @PostMapping("/orders/cancel")
+    public OrderDto cancelOrder(@Valid @RequestBody CancelOrderRequest req) {
+        return orderService.cancelOrderByCustomer(req);
+    }
+
     @PostMapping(value = "/custom-orders", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public CustomOrderDto createCustomOrder(
@@ -93,6 +98,11 @@ public class StorefrontController {
     @GetMapping("/custom-orders/track")
     public CustomOrderDto trackCustomOrder(@RequestParam String ticketNumber, @RequestParam String phone) {
         return customOrderService.trackCustomOrder(ticketNumber, phone);
+    }
+
+    @PostMapping("/custom-orders/cancel")
+    public CustomOrderDto cancelCustomOrder(@Valid @RequestBody CancelCustomOrderRequest req) {
+        return customOrderService.cancelCustomOrderByCustomer(req);
     }
 
     @GetMapping("/uploads/{filename}")

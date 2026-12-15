@@ -55,6 +55,11 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-goldBurnished/35 bg-ivory/90 backdrop-blur-lg no-print shadow-sm">
+      {import.meta.env.VITE_APP_ENV === 'staging' && (
+        <div className="bg-maroonRegal text-ivory text-[11px] font-bold tracking-widest uppercase py-1 px-4 text-center">
+          STAGING ENVIRONMENT — TEST MODE (NOT LIVE PRODUCTION)
+        </div>
+      )}
       <div className="bg-gradient-to-r from-emeraldRoyal via-[#12493A] to-maroonRegal text-ivory text-[11px] tracking-[0.2em] uppercase py-1.5 px-4 text-center font-medium">
         ✦ ZOONIQ — PET FASHION HOUSE · Every Paw Deserves Glam ♡ · ₹0-Fee WhatsApp &amp; UPI Checkout ✦
       </div>

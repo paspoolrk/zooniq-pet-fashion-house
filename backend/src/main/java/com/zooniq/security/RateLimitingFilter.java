@@ -28,7 +28,8 @@ public class RateLimitingFilter extends OncePerRequestFilter {
             FilterChain filterChain) throws ServletException, IOException {
         String path = request.getRequestURI();
         boolean isAuth = path.startsWith("/api/auth/");
-        boolean isOrderCreate = path.equals("/api/orders") && "POST".equalsIgnoreCase(request.getMethod());
+        boolean isOrderCreate = (path.equals("/api/orders") || path.equals("/api/orders/cancel") || path.equals("/api/custom-orders/cancel"))
+                && "POST".equalsIgnoreCase(request.getMethod());
         boolean isUploadWrite = (path.equals("/api/custom-orders") || path.equals("/api/reviews"))
                 && "POST".equalsIgnoreCase(request.getMethod());
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Search, PackageCheck, Scissors, Star, Upload, CheckCircle2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Search, PackageCheck, Scissors, Star, Upload, CheckCircle2, XCircle } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { CustomOrderDto, FitFeedback, OrderDto, ReviewDto } from '../types';
 import { SeoHead } from '../components/SeoHead';
@@ -27,6 +28,11 @@ export function TrackOrderPage() {
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [reviewSubmitted, setReviewSubmitted] = useState<ReviewDto | null>(null);
   const [submittingReview, setSubmittingReview] = useState(false);
+
+  // Cancellation state
+  const [cancelReason, setCancelReason] = useState('');
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
 
   const handleTrack = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -91,6 +97,50 @@ export function TrackOrderPage() {
       setReviewError(err instanceof Error ? err.message : 'Failed to submit review');
     } finally {
       setSubmittingReview(false);
+    }
+  };
+
+  const handleCancelOrder = async () => {
+    if (!order) return;
+    setCancelError(null);
+    setCancelling(true);
+    try {
+      const updated = await apiFetch<OrderDto>('/api/orders/cancel', {
+        method: 'POST',
+        body: JSON.stringify({
+          orderNumber: order.orderNumber,
+          phone,
+          reason: cancelReason,
+        }),
+      });
+      setOrder(updated);
+      setCancelReason('');
+    } catch (err) {
+      setCancelError(err instanceof Error ? err.message : 'Unable to cancel order');
+    } finally {
+      setCancelling(false);
+    }
+  };
+
+  const handleCancelCustomOrder = async () => {
+    if (!customOrder) return;
+    setCancelError(null);
+    setCancelling(true);
+    try {
+      const updated = await apiFetch<CustomOrderDto>('/api/custom-orders/cancel', {
+        method: 'POST',
+        body: JSON.stringify({
+          ticketNumber: customOrder.ticketNumber,
+          phone,
+          reason: cancelReason,
+        }),
+      });
+      setCustomOrder(updated);
+      setCancelReason('');
+    } catch (err) {
+      setCancelError(err instanceof Error ? err.message : 'Unable to cancel bespoke ticket');
+    } finally {
+      setCancelling(false);
     }
   };
 
@@ -202,6 +252,51 @@ export function TrackOrderPage() {
                 <p><strong>Customer:</strong> {order.customerName} · {order.city}</p>
                 <p><strong>Total:</strong> ₹{order.totalInr.toLocaleString('en-IN')} ({order.paymentStatus})</p>
               </div>
+
+              {cancelError && (
+                <div className="p-3 rounded-xl bg-maroonRegal/10 border border-maroonRegal/30 text-maroonRegal text-xs">
+                  {cancelError}
+                </div>
+              )}
+
+              {order.orderStatus === 'CANCELLED' ? (
+                <div className="p-4 rounded-2xl bg-maroonRegal/10 border border-maroonRegal/30 text-xs text-maroonRegal space-y-1">
+                  <p className="font-bold flex items-center gap-1.5">
+                    <XCircle className="w-4 h-4" /> Order Cancelled
+                  </p>
+                  {order.cancellationReason && <p>Reason: {order.cancellationReason}</p>}
+                  <p>If already paid via UPI, your refund is processed within 5–7 business days to your original UPI ID.</p>
+                </div>
+              ) : order.cancellable ? (
+                <div className="p-4 rounded-2xl bg-ivory border border-goldBurnished/40 space-y-3">
+                  <p className="text-xs text-espresso/80">
+                    Eligible for free self-service cancellation (within 2 hours of placing, before packing).
+                  </p>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      value={cancelReason}
+                      onChange={(e) => setCancelReason(e.target.value)}
+                      placeholder="Optional cancellation reason (e.g. wrong size)"
+                      className="flex-1 px-3 py-2 rounded-xl bg-champagne/40 border border-goldBurnished/30 text-xs"
+                    />
+                    <button
+                      type="button"
+                      disabled={cancelling}
+                      onClick={handleCancelOrder}
+                      className="px-4 py-2 rounded-xl bg-maroonRegal text-ivory text-xs font-semibold hover:bg-maroonRegal/90 disabled:opacity-50"
+                    >
+                      {cancelling ? 'Cancelling...' : 'Cancel Order'}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-xs text-espresso/70">
+                  Online cancellation is closed once an order is packed/shipped or past the 2-hour window. See our{' '}
+                  <Link to="/policies/returns" className="text-maroonRegal font-semibold underline">
+                    Return &amp; Cancellation Policy
+                  </Link>.
+                </p>
+              )}
             </div>
 
             {order.orderStatus === 'DELIVERED' && (
@@ -368,6 +463,45 @@ export function TrackOrderPage() {
                 <p><strong>Atelier Tailor Notes:</strong> {customOrder.tailorNotes}</p>
               )}
             </div>
+
+            {cancelError && (
+              <div className="p-3 rounded-xl bg-maroonRegal/10 border border-maroonRegal/30 text-maroonRegal text-xs">
+                {cancelError}
+              </div>
+            )}
+
+            {customOrder.stitchingStatus === 'CANCELLED' ? (
+              <div className="p-4 rounded-2xl bg-maroonRegal/10 border border-maroonRegal/30 text-xs text-maroonRegal">
+                <strong>Bespoke Ticket Cancelled</strong>
+                {customOrder.cancellationReason && <p className="mt-1">Reason: {customOrder.cancellationReason}</p>}
+              </div>
+            ) : customOrder.cancellable ? (
+              <div className="p-4 rounded-2xl bg-ivory border border-goldBurnished/40 space-y-3">
+                <p className="text-xs text-espresso/80">
+                  You can cancel this bespoke request while it is in <strong>PENDING_REVIEW</strong> (before fabric cutting begins).
+                </p>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    value={cancelReason}
+                    onChange={(e) => setCancelReason(e.target.value)}
+                    placeholder="Optional cancellation reason"
+                    className="flex-1 px-3 py-2 rounded-xl bg-champagne/40 border border-goldBurnished/30 text-xs"
+                  />
+                  <button
+                    type="button"
+                    disabled={cancelling}
+                    onClick={handleCancelCustomOrder}
+                    className="px-4 py-2 rounded-xl bg-maroonRegal text-ivory text-xs font-semibold hover:bg-maroonRegal/90 disabled:opacity-50"
+                  >
+                    {cancelling ? 'Cancelling...' : 'Cancel Bespoke Request'}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-espresso/75">
+                Tailoring in progress ({customOrder.stitchingStatus}) — custom-cut garments cannot be cancelled once fabric cutting begins.
+              </p>
+            )}
           </div>
         )}
       </main>

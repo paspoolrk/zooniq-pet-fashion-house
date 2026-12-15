@@ -24,6 +24,9 @@ export function SeoHead({
   const canonicalUrl = `${origin}${canonicalPath}`;
   const fullImage = image.startsWith('http') ? image : `${origin}${image}`;
   const gscCode = import.meta.env.VITE_GSC_VERIFICATION;
+  const isStaging =
+    import.meta.env.VITE_APP_ENV === 'staging' ||
+    (typeof window !== 'undefined' && window.location.hostname.endsWith('.pages.dev'));
 
   const schemas = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 
@@ -31,6 +34,7 @@ export function SeoHead({
     <Helmet>
       <title>{title}</title>
       <meta name="description" content={description} />
+      {isStaging && <meta name="robots" content="noindex, nofollow" />}
       <link rel="canonical" href={canonicalUrl} />
       {gscCode && <meta name="google-site-verification" content={gscCode} />}
 

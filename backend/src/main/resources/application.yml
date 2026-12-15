@@ -36,5 +36,6 @@ app:
   checkout:
     whatsapp-number: ${WHATSAPP_BUSINESS_NUMBER:918217052697}
     upi-id: ${UPI_ID:zooniq@upi}
+    cancel-window-minutes: ${ORDER_CANCEL_WINDOW_MINUTES:120}
   upload:
     dir: ${UPLOAD_DIR:./uploads}

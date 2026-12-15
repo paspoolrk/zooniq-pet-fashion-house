@@ -3,7 +3,10 @@ package com.zooniq;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zooniq.domain.ProductVariant;
 import com.zooniq.dto.AuthDtos.LoginRequest;
+import com.zooniq.dto.CustomOrderDtos.CancelCustomOrderRequest;
 import com.zooniq.dto.CustomOrderDtos.CreateCustomOrderRequest;
+import com.zooniq.dto.CustomOrderDtos.UpdateCustomOrderRequest;
+import com.zooniq.dto.OrderDtos.CancelOrderRequest;
 import com.zooniq.dto.OrderDtos.CreateOrderRequest;
 import com.zooniq.dto.OrderDtos.OrderItemRequest;
 import com.zooniq.dto.OrderDtos.UpdateOrderStatusRequest;
@@ -260,5 +263,102 @@ class ZooniqBackendTests {
                 .andExpect(jsonPath("$.active").value(false));
 
         assertThat(brandRepository.findById(linkedBrandId)).isPresent();
+    }
+
+    @Test
+    void customerCanCancelPlacedOrderAndRestockButNotPackedOrder() throws Exception {
+        ProductVariant variant = variantRepository.findAll().stream()
+                .filter(v -> v.getStockQty() >= 2)
+                .findFirst()
+                .orElseThrow();
+        int initialStock = variant.getStockQty();
+
+        var placed = orderService.createOrder(new CreateOrderRequest(
+                "Neha Kapoor", "9855667788", "neha@example.com",
+                "12 Bandra West", "Mumbai", "400050", true,
+                List.of(new OrderItemRequest(variant.getId(), 2))
+        ));
+
+        mockMvc.perform(post("/api/orders/cancel")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new CancelOrderRequest(placed.orderNumber(), "9855667788", "Ordered wrong size"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.orderStatus").value("CANCELLED"))
+                .andExpect(jsonPath("$.cancellable").value(false));
+
+        assertThat(variantRepository.findById(variant.getId()).orElseThrow().getStockQty())
+                .isEqualTo(initialStock);
+
+        // Second order moved to PACKED -> cannot be cancelled
+        var packedOrder = orderService.createOrder(new CreateOrderRequest(
+                "Neha Kapoor", "9855667788", "neha@example.com",
+                "12 Bandra West", "Mumbai", "400050", true,
+                List.of(new OrderItemRequest(variant.getId(), 1))
+        ));
+        orderService.updateOrderStatus(packedOrder.id(), new UpdateOrderStatusRequest("PAID", "PACKED"));
+
+        mockMvc.perform(post("/api/orders/cancel")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new CancelOrderRequest(packedOrder.orderNumber(), "9855667788", "Changed mind"))))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void customerCanCancelBespokeBeforeFabricCuttingOnly() throws Exception {
+        Long styleId = clothStyleRepository.findAll().getFirst().getId();
+        var req = new CreateCustomOrderRequest(
+                "Arjun Verma", "9866778899", "arjun@example.com",
+                "Sheru", "DOG", "Beagle", "DEEP_CHEST",
+                styleId, 34, 52, 38, "M", "SHERU", "Royal Emerald", "Diwali", true
+        );
+        MockMultipartFile orderPart = new MockMultipartFile(
+                "order", "", MediaType.APPLICATION_JSON_VALUE,
+                objectMapper.writeValueAsBytes(req));
+
+        MvcResult res1 = mockMvc.perform(multipart("/api/custom-orders").file(orderPart))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String ticket1 = objectMapper.readTree(res1.getResponse().getContentAsString()).get("ticketNumber").asText();
+
+        mockMvc.perform(post("/api/custom-orders/cancel")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new CancelCustomOrderRequest(ticket1, "9866778899", "Need different color"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stitchingStatus").value("CANCELLED"))
+                .andExpect(jsonPath("$.cancellable").value(false));
+
+        // Second bespoke ticket moved to FABRIC_CUTTING -> cannot be cancelled
+        MvcResult res2 = mockMvc.perform(multipart("/api/custom-orders").file(orderPart))
+                .andExpect(status().isCreated())
+                .andReturn();
+        var json2 = objectMapper.readTree(res2.getResponse().getContentAsString());
+        Long id2 = json2.get("id").asLong();
+        String ticket2 = json2.get("ticketNumber").asText();
+
+        String loginJson = objectMapper.writeValueAsString(
+                new LoginRequest("admin@zooniq.in", "TestAdminPassword123!"));
+        MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginJson))
+                .andExpect(status().isOk())
+                .andReturn();
+        String token = objectMapper.readTree(loginResult.getResponse().getContentAsString())
+                .get("accessToken").asText();
+
+        mockMvc.perform(patch("/api/admin/custom-orders/" + id2)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new UpdateCustomOrderRequest("FABRIC_CUTTING", "Cutting started"))))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/custom-orders/cancel")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new CancelCustomOrderRequest(ticket2, "9866778899", "Too late"))))
+                .andExpect(status().isConflict());
     }
 }

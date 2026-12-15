@@ -763,7 +763,9 @@ export function AdminDashboardPage() {
                   >
                     <option value="PENDING_UPI">PENDING_UPI</option>
                     <option value="PAID">PAID</option>
+                    <option value="REFUND_PENDING">REFUND_PENDING</option>
                     <option value="REFUNDED">REFUNDED</option>
+                    <option value="CANCELLED">CANCELLED</option>
                   </select>
                   <select
                     value={o.orderStatus}
@@ -981,6 +983,7 @@ function BespokeAdminCard({
           <option value="EMBROIDERY">EMBROIDERY</option>
           <option value="STITCHING">STITCHING</option>
           <option value="READY_TO_SHIP">READY_TO_SHIP</option>
+          <option value="CANCELLED">CANCELLED</option>
         </select>
         <input
           value={notes}
