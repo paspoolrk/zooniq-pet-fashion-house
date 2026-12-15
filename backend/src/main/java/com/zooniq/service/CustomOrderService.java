@@ -3,9 +3,12 @@ package com.zooniq.service;
 import com.zooniq.domain.ClothStyle;
 import com.zooniq.domain.CustomStitchingOrder;
 import com.zooniq.dto.CustomOrderDtos.*;
+import com.zooniq.event.CustomOrderPlacedEvent;
+import com.zooniq.event.OrderCancelledEvent;
 import com.zooniq.exception.BusinessConflictException;
 import com.zooniq.exception.ResourceNotFoundException;
 import com.zooniq.repository.*;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -27,6 +30,7 @@ public class CustomOrderService {
     private final OrderRepository orderRepository;
     private final ProductVariantRepository variantRepository;
     private final ImageStorageService imageStorageService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public CustomOrderService(
             CustomStitchingOrderRepository customOrderRepository,
@@ -34,13 +38,15 @@ public class CustomOrderService {
             ProductRepository productRepository,
             OrderRepository orderRepository,
             ProductVariantRepository variantRepository,
-            ImageStorageService imageStorageService) {
+            ImageStorageService imageStorageService,
+            ApplicationEventPublisher eventPublisher) {
         this.customOrderRepository = customOrderRepository;
         this.clothStyleRepository = clothStyleRepository;
         this.productRepository = productRepository;
         this.orderRepository = orderRepository;
         this.variantRepository = variantRepository;
         this.imageStorageService = imageStorageService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -75,7 +81,18 @@ public class CustomOrderService {
         order.setEstimatedPriceInr(estimatePrice(style.isEthnic(), req.embroideryText(), req.chestCm()));
         order.setPolicyAcceptedAt(Instant.now());
 
-        return toDto(customOrderRepository.save(order));
+        CustomStitchingOrder saved = customOrderRepository.save(order);
+        eventPublisher.publishEvent(new CustomOrderPlacedEvent(
+                saved.getTicketNumber(),
+                saved.getCustomerName(),
+                saved.getCustomerPhone(),
+                saved.getPetName(),
+                saved.getSpecies(),
+                saved.getBreed(),
+                style.getName(),
+                saved.getEstimatedPriceInr()
+        ));
+        return toDto(saved);
     }
 
     @Transactional(readOnly = true)
@@ -126,7 +143,15 @@ public class CustomOrderService {
         order.setCancelledBy("CUSTOMER");
         order.setCancellationReason(
                 req.reason() == null || req.reason().isBlank() ? "Cancelled by customer" : req.reason().trim());
-        return toDto(customOrderRepository.save(order));
+        CustomStitchingOrder saved = customOrderRepository.save(order);
+        eventPublisher.publishEvent(new OrderCancelledEvent(
+                saved.getTicketNumber(),
+                "BESPOKE",
+                saved.getCustomerName(),
+                saved.getCustomerPhone(),
+                saved.getCancellationReason()
+        ));
+        return toDto(saved);
     }
 
     @Transactional(readOnly = true)

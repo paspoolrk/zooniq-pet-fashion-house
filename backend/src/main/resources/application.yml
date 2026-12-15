@@ -39,3 +39,11 @@ app:
     cancel-window-minutes: ${ORDER_CANCEL_WINDOW_MINUTES:120}
   upload:
     dir: ${UPLOAD_DIR:./uploads}
+  whatsapp:
+    provider: ${WHATSAPP_PROVIDER:noop}
+    notify-to: ${WHATSAPP_NOTIFY_TO:${WHATSAPP_BUSINESS_NUMBER:918217052697}}
+    callmebot-api-key: ${WHATSAPP_CALLMEBOT_API_KEY:}
+    meta-phone-number-id: ${WHATSAPP_META_PHONE_NUMBER_ID:}
+    meta-access-token: ${WHATSAPP_META_ACCESS_TOKEN:}
+    meta-template-name: ${WHATSAPP_META_TEMPLATE_NAME:zooniq_order_alert}
+    meta-language-code: ${WHATSAPP_META_LANGUAGE_CODE:en}
