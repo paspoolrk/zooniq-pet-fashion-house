@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Scissors, Upload, Sparkles, CheckCircle2, MessageCircle } from 'lucide-react';
 import { apiFetch } from '../api/client';
+import { fetchBreedsCached, getCachedBreedsSync } from '../api/breeds';
 import { BreedProfile, CatalogFilters, CustomOrderDto } from '../types';
 import { SeoHead } from '../components/SeoHead';
 
 export function BespokePage() {
   const [searchParams] = useSearchParams();
   const [filters, setFilters] = useState<CatalogFilters | null>(null);
-  const [breeds, setBreeds] = useState<BreedProfile[]>([]);
+  const [breeds, setBreeds] = useState<BreedProfile[]>(() => getCachedBreedsSync());
 
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
@@ -54,7 +55,7 @@ export function BespokePage() {
         setClothStyleId(String(f.clothStyles[0].id));
       }
     });
-    apiFetch<BreedProfile[]>('/api/breeds').then(setBreeds);
+    fetchBreedsCached().then(setBreeds).catch(() => {});
   }, [clothStyleId]);
 
   const selectedStyle = filters?.clothStyles.find((s) => String(s.id) === clothStyleId);

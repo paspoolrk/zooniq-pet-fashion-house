@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Ruler, Scissors, Sparkles } from 'lucide-react';
-import { apiFetch } from '../api/client';
+import { fetchBreedsCached, getCachedBreedsSync } from '../api/breeds';
 import { BreedProfile } from '../types';
 import { slugifyBreed } from '../pages/BreedLandingPage';
 
@@ -19,17 +19,23 @@ function adjustSize(base: string, build: BuildType): string {
 
 export function BreedSizeFinder() {
   const navigate = useNavigate();
-  const [breeds, setBreeds] = useState<BreedProfile[]>([]);
+  const [breeds, setBreeds] = useState<BreedProfile[]>(() => getCachedBreedsSync());
   const [species, setSpecies] = useState<'DOG' | 'CAT'>('DOG');
-  const [selectedBreedId, setSelectedBreedId] = useState<number | ''>('');
+  const [selectedBreedId, setSelectedBreedId] = useState<number | ''>(() => {
+    const firstDog = getCachedBreedsSync().find((b) => b.species === 'DOG');
+    return firstDog ? firstDog.id : '';
+  });
   const [build, setBuild] = useState<BuildType>('STANDARD');
 
   useEffect(() => {
-    apiFetch<BreedProfile[]>('/api/breeds')
+    fetchBreedsCached()
       .then((data) => {
         setBreeds(data);
-        const firstDog = data.find((b) => b.species === 'DOG');
-        if (firstDog) setSelectedBreedId(firstDog.id);
+        setSelectedBreedId((prev) => {
+          if (prev !== '') return prev;
+          const firstDog = data.find((b) => b.species === 'DOG');
+          return firstDog ? firstDog.id : '';
+        });
       })
       .catch(() => {});
   }, []);

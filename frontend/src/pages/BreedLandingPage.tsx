@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Scissors, Sparkles, Ruler, ArrowLeft } from 'lucide-react';
 import { apiFetch } from '../api/client';
+import { fetchBreedsCached, getCachedBreedsSync } from '../api/breeds';
 import { BreedProfile, Product } from '../types';
 import { SeoHead } from '../components/SeoHead';
 
@@ -15,24 +16,42 @@ export function slugifyBreed(name: string): string {
 export function BreedLandingPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
-  const [breed, setBreed] = useState<BreedProfile | null>(null);
+  const cachedMatch = getCachedBreedsSync().find((b) => slugifyBreed(b.breedName) === slug) || null;
+  const [breed, setBreed] = useState<BreedProfile | null>(cachedMatch);
   const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!cachedMatch);
 
   useEffect(() => {
-    setLoading(true);
-    apiFetch<BreedProfile[]>('/api/breeds')
+    const initialMatch = getCachedBreedsSync().find((b) => slugifyBreed(b.breedName) === slug) || null;
+    if (initialMatch) {
+      setBreed(initialMatch);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+
+    fetchBreedsCached()
       .then((all) => {
         const match = all.find((b) => slugifyBreed(b.breedName) === slug) || null;
         setBreed(match);
-        if (match) {
+        if (match && !initialMatch) {
           return apiFetch<Product[]>(`/api/products?species=${match.species}`);
         }
-        return [];
+        return null;
       })
-      .then((prods) => setProducts(prods || []))
-      .catch(() => setBreed(null))
+      .then((prods) => {
+        if (prods) setProducts(prods);
+      })
+      .catch(() => {
+        if (!initialMatch) setBreed(null);
+      })
       .finally(() => setLoading(false));
+
+    if (initialMatch) {
+      apiFetch<Product[]>(`/api/products?species=${initialMatch.species}`)
+        .then((prods) => setProducts(prods || []))
+        .catch(() => {});
+    }
   }, [slug]);
 
   if (loading) {
