@@ -9,8 +9,10 @@ import com.zooniq.service.OrderService;
 import jakarta.validation.Valid;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -19,6 +21,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 @RestController
 @RequestMapping("/api")
@@ -62,13 +65,17 @@ public class StorefrontController {
     }
 
     @GetMapping("/catalog/filters")
-    public CatalogFiltersDto getFilters() {
-        return catalogService.getFilters();
+    public ResponseEntity<CatalogFiltersDto> getFilters() {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(10, TimeUnit.MINUTES).cachePublic())
+                .body(catalogService.getFilters());
     }
 
     @GetMapping("/breeds")
-    public List<BreedProfileDto> getBreeds(@RequestParam(required = false) String species) {
-        return catalogService.getBreeds(species);
+    public ResponseEntity<List<BreedProfileDto>> getBreeds(@RequestParam(required = false) String species) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(1, TimeUnit.HOURS).cachePublic())
+                .body(catalogService.getBreeds(species));
     }
 
     @PostMapping("/orders")
