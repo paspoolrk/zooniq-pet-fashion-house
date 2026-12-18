@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 
 test.describe('ZOONIQ End-to-End QA Suite', () => {
   test('Storefront: Splash, Navbar highlights, Filters, Breed Size Finder & Testimonials', async ({ page }) => {
@@ -87,5 +88,28 @@ test.describe('ZOONIQ End-to-End QA Suite', () => {
     // Sign Out
     await page.getByRole('button', { name: /Sign Out/i }).click();
     await expect(page).toHaveURL(/\/admin\/login/);
+  });
+
+  test('Accessibility (WCAG 2.1 AA) & Zero 5xx Network Errors across core routes', async ({ page }) => {
+    await page.addInitScript(() => sessionStorage.setItem('zooniq_splash_seen', '1'));
+    const serverErrors: string[] = [];
+    page.on('response', (res) => {
+      if (res.status() >= 500) {
+        serverErrors.push(`${res.status()} ${res.url()}`);
+      }
+    });
+
+    for (const route of ['/', '/dogs', '/bespoke', '/policies/returns']) {
+      await page.goto(route);
+      await page.waitForLoadState('networkidle');
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa'])
+        .analyze();
+      const seriousOrCritical = results.violations.filter(
+        (v) => v.impact === 'critical' || v.impact === 'serious'
+      );
+      expect(seriousOrCritical, `A11y violations on ${route}`).toEqual([]);
+    }
+    expect(serverErrors).toEqual([]);
   });
 });
