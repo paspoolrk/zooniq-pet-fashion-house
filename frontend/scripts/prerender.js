@@ -69,17 +69,21 @@ for (const [slug, name] of BREED_SLUGS) {
 }
 
 for (const entry of ROUTES) {
+  const canonicalUrl = `https://www.zooniq.store${entry.route}`;
   let html = template.replace(
     /<title>.*?<\/title>/s,
-    `<title>${entry.title}</title>\n    <meta name="description" content="${entry.description}" />`
+    `<title>${entry.title}</title>\n    <meta name="description" content="${entry.description}" />\n    <link rel="canonical" href="${canonicalUrl}" />`
   );
 
   if (entry.route === '/') {
     fs.writeFileSync(path.join(distDir, 'index.html'), html);
   } else {
-    const targetDir = path.join(distDir, entry.route.replace(/^\/+/, ''));
-    fs.mkdirSync(targetDir, { recursive: true });
-    fs.writeFileSync(path.join(targetDir, 'index.html'), html);
+    // Write `<route>.html` (not `<route>/index.html`) so Cloudflare Pages Pretty URLs
+    // serves the route at `/dogs` with HTTP 200 instead of 308-redirecting to `/dogs/`.
+    const cleanRoute = entry.route.replace(/^\/+/, '');
+    const targetFile = path.join(distDir, `${cleanRoute}.html`);
+    fs.mkdirSync(path.dirname(targetFile), { recursive: true });
+    fs.writeFileSync(targetFile, html);
   }
 }
 
