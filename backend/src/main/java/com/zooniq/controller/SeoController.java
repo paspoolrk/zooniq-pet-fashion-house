@@ -42,6 +42,11 @@ public class SeoController {
         this.frontendUrl = frontendUrl.split(",")[0].trim().replaceAll("/+$", "");
     }
 
+    @GetMapping(value = "/ping", produces = MediaType.TEXT_PLAIN_VALUE)
+    public String ping() {
+        return "ok";
+    }
+
     @GetMapping(value = "/sitemap.xml", produces = MediaType.APPLICATION_XML_VALUE)
     public String getSitemap() {
         StringBuilder xml = new StringBuilder();
