@@ -84,6 +84,7 @@ if (fs.existsSync(distDir)) {
       if (fs.existsSync(htmlPath)) {
         const html = fs.readFileSync(htmlPath, 'utf-8');
         check(html.includes('<title>'), 'dist/index.html missing <title>');
+        check(html.includes('<h1>'), 'dist/index.html missing semantic <h1> content');
         check(html.includes('<meta name="description"'), 'dist/index.html missing meta description');
         check(
           html.includes('<link rel="canonical" href="https://www.zooniq.store/"'),
@@ -99,6 +100,7 @@ if (fs.existsSync(distDir)) {
       if (fs.existsSync(flatHtml)) {
         const html = fs.readFileSync(flatHtml, 'utf-8');
         check(html.includes('<title>'), `dist/${clean}.html missing <title>`);
+        check(html.includes('<h1>'), `dist/${clean}.html missing semantic <h1> content`);
         check(html.includes('<meta name="description"'), `dist/${clean}.html missing meta description`);
         check(
           html.includes(`<link rel="canonical" href="https://www.zooniq.store${route}"`),
