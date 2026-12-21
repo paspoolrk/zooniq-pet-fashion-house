@@ -113,6 +113,7 @@ export function BreedSizeFinder() {
               Select Breed
             </label>
             <select
+              aria-label="Select Breed"
               value={selectedBreed?.id || ''}
               onChange={(e) => setSelectedBreedId(Number(e.target.value))}
               className="w-full px-4 py-2.5 rounded-xl bg-ivory border border-goldBurnished/40 text-sm font-medium focus:outline-none focus:border-emeraldRoyal"
@@ -156,15 +157,15 @@ export function BreedSizeFinder() {
                 <p className="font-serif text-2xl font-bold text-goldBurnished">{recommendedSize}</p>
               </div>
               <div className="p-3 rounded-xl bg-champagne/60">
-                <p className="text-[10px] uppercase tracking-wider text-espresso/60">Morphology</p>
+                <p className="text-[10px] uppercase tracking-wider text-espresso/80">Morphology</p>
                 <p className="text-xs font-bold text-maroonRegal mt-1">{selectedBreed.morphologyCut}</p>
               </div>
               <div className="p-3 rounded-xl bg-champagne/60">
-                <p className="text-[10px] uppercase tracking-wider text-espresso/60">Chest / Neck</p>
+                <p className="text-[10px] uppercase tracking-wider text-espresso/80">Chest / Neck</p>
                 <p className="text-sm font-bold mt-0.5">{estChest} / {estNeck} cm</p>
               </div>
               <div className="p-3 rounded-xl bg-champagne/60">
-                <p className="text-[10px] uppercase tracking-wider text-espresso/60">Back Length</p>
+                <p className="text-[10px] uppercase tracking-wider text-espresso/80">Back Length</p>
                 <p className="text-sm font-bold mt-0.5">{estBack} cm</p>
               </div>
             </div>

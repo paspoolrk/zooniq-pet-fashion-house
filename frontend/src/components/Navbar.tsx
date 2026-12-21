@@ -128,6 +128,7 @@ export function Navbar() {
 
           <button
             type="button"
+            aria-label="Open Atelier Bag"
             onClick={() => setDrawerOpen(true)}
             className="relative inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-emeraldRoyal to-[#145240] text-ivory text-xs sm:text-sm font-semibold hover:shadow-md transition-all border border-goldBurnished/40"
           >
