@@ -214,6 +214,7 @@ export function BespokePage() {
                 className="px-3.5 py-2.5 rounded-xl bg-ivory border border-goldBurnished/30 text-sm"
               />
               <select
+                aria-label="Pet Species"
                 value={species}
                 onChange={(e) => setSpecies(e.target.value as 'DOG' | 'CAT')}
                 className="px-3.5 py-2.5 rounded-xl bg-ivory border border-goldBurnished/30 text-sm"
@@ -222,6 +223,7 @@ export function BespokePage() {
                 <option value="CAT">Cat</option>
               </select>
               <select
+                aria-label="Pet Breed"
                 value={breed}
                 onChange={(e) => handleBreedSelect(e.target.value)}
                 className="px-3.5 py-2.5 rounded-xl bg-ivory border border-goldBurnished/30 text-sm"
@@ -243,6 +245,7 @@ export function BespokePage() {
                   Cloth Style
                 </label>
                 <select
+                  aria-label="Cloth Style"
                   value={clothStyleId}
                   onChange={(e) => setClothStyleId(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-goldBurnished/30 text-sm"
@@ -259,6 +262,7 @@ export function BespokePage() {
                   Morphology Cut
                 </label>
                 <select
+                  aria-label="Morphology Cut"
                   value={morphologyCut}
                   onChange={(e) => setMorphologyCut(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-goldBurnished/30 text-sm"
@@ -275,6 +279,7 @@ export function BespokePage() {
                   Base Size
                 </label>
                 <select
+                  aria-label="Base Size"
                   value={preferredSize}
                   onChange={(e) => setPreferredSize(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-goldBurnished/30 text-sm"
@@ -292,6 +297,7 @@ export function BespokePage() {
                   Neck (cm)
                 </label>
                 <input
+                  aria-label="Neck in centimeters"
                   type="number"
                   min={10}
                   required
@@ -305,6 +311,7 @@ export function BespokePage() {
                   Chest (cm)
                 </label>
                 <input
+                  aria-label="Chest in centimeters"
                   type="number"
                   min={15}
                   required
@@ -318,6 +325,7 @@ export function BespokePage() {
                   Back Length (cm)
                 </label>
                 <input
+                  aria-label="Back Length in centimeters"
                   type="number"
                   min={15}
                   required
@@ -334,6 +342,7 @@ export function BespokePage() {
                   Pet-Name Embroidery (Optional)
                 </label>
                 <input
+                  aria-label="Pet-Name Embroidery"
                   maxLength={40}
                   value={embroideryText}
                   onChange={(e) => setEmbroideryText(e.target.value)}
@@ -346,6 +355,7 @@ export function BespokePage() {
                   Occasion
                 </label>
                 <input
+                  aria-label="Occasion"
                   required
                   value={occasion}
                   onChange={(e) => setOccasion(e.target.value)}
@@ -360,6 +370,7 @@ export function BespokePage() {
                 Fabric &amp; Color Preference
               </label>
               <input
+                aria-label="Fabric and Color Preference"
                 required
                 value={fabricColorPreference}
                 onChange={(e) => setFabricColorPreference(e.target.value)}
@@ -424,7 +435,7 @@ export function BespokePage() {
           <aside className="lg:col-span-5 bg-emeraldRoyal text-ivory rounded-3xl p-6 md:p-8 border-2 border-goldBurnished space-y-5 lg:sticky lg:top-24">
             <div className="flex items-center justify-between border-b border-goldBurnished/30 pb-4">
               <div>
-                <p className="text-[10px] uppercase tracking-[0.25em] text-goldBurnished font-bold">
+                <p className="text-[10px] uppercase tracking-[0.25em] text-champagne font-bold">
                   ZOONIQ TAILORING TICKET
                 </p>
                 <h2 className="font-serif text-2xl font-bold mt-0.5">
@@ -456,10 +467,10 @@ export function BespokePage() {
             </div>
 
             <div className="bg-ivory/10 rounded-xl p-3 text-xs space-y-1">
-              <p><strong className="text-goldBurnished">Fabric &amp; Palette:</strong> {fabricColorPreference}</p>
-              <p><strong className="text-goldBurnished">Occasion:</strong> {occasion}</p>
+              <p><strong className="text-champagne">Fabric &amp; Palette:</strong> {fabricColorPreference}</p>
+              <p><strong className="text-champagne">Occasion:</strong> {occasion}</p>
               {embroideryText && (
-                <p><strong className="text-goldBurnished">Embroidery Monogram:</strong> &ldquo;{embroideryText}&rdquo;</p>
+                <p><strong className="text-champagne">Embroidery Monogram:</strong> &ldquo;{embroideryText}&rdquo;</p>
               )}
             </div>
 

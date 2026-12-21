@@ -16,11 +16,11 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - name: Run Backend Integration & Security Tests
+      - name: Run Backend Integration, Security & NFR Latency Tests
         working-directory: backend
         run: chmod +x mvnw && ./mvnw test
 
-  frontend-test-and-build:
+  frontend-nfr-and-build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,9 +32,40 @@ jobs:
       - name: Install Dependencies
         working-directory: frontend
         run: npm ci
+      - name: Production Dependency Vulnerability Audit (High/Critical)
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high
       - name: Run Frontend Unit Tests
         working-directory: frontend
         run: npm test
       - name: Build Production Bundle & Prerender SEO Routes
         working-directory: frontend
         run: npm run build
+      - name: Validate Frontend NFR Budgets (Bundle, SEO & Security Headers)
+        working-directory: frontend
+        run: npm run verify:nfr
+      - name: Run Lighthouse CI Quality Gate
+        working-directory: frontend
+        run: npx lhci autorun
+
+  security-scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Secret Scan (Gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Dependency & Container Vulnerability Scan (Trivy)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '1'
+          ignore-unfixed: true

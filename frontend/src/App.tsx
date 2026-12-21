@@ -73,6 +73,12 @@ export function App() {
                   <Facebook className="w-3.5 h-3.5" /> Facebook
                 </a>
                 <a
+                  href="mailto:support@zooniq.store"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-ivory border border-goldBurnished/40 hover:border-emeraldRoyal text-espresso font-medium transition-colors"
+                >
+                  support@zooniq.store
+                </a>
+                <a
                   href={customWaUrl}
                   target="_blank"
                   rel="noreferrer"

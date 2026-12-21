@@ -4,11 +4,14 @@ import com.zooniq.domain.Order;
 import com.zooniq.domain.OrderItem;
 import com.zooniq.domain.ProductVariant;
 import com.zooniq.dto.OrderDtos.*;
+import com.zooniq.event.OrderCancelledEvent;
+import com.zooniq.event.OrderPlacedEvent;
 import com.zooniq.exception.BusinessConflictException;
 import com.zooniq.exception.ResourceNotFoundException;
 import com.zooniq.repository.OrderRepository;
 import com.zooniq.repository.ProductVariantRepository;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +31,7 @@ public class OrderService {
 
     private final OrderRepository orderRepository;
     private final ProductVariantRepository variantRepository;
+    private final ApplicationEventPublisher eventPublisher;
     private final String whatsappBusinessNumber;
     private final String upiId;
     private final long cancelWindowMinutes;
@@ -35,11 +39,13 @@ public class OrderService {
     public OrderService(
             OrderRepository orderRepository,
             ProductVariantRepository variantRepository,
+            ApplicationEventPublisher eventPublisher,
             @Value("${app.checkout.whatsapp-number:918217052697}") String whatsappBusinessNumber,
             @Value("${app.checkout.upi-id:zooniq@upi}") String upiId,
             @Value("${app.checkout.cancel-window-minutes:120}") long cancelWindowMinutes) {
         this.orderRepository = orderRepository;
         this.variantRepository = variantRepository;
+        this.eventPublisher = eventPublisher;
         this.whatsappBusinessNumber = whatsappBusinessNumber;
         this.upiId = upiId;
         this.cancelWindowMinutes = cancelWindowMinutes;
@@ -96,7 +102,18 @@ public class OrderService {
 
         order.setTotalInr(total);
         order.setWhatsappUrl(buildWhatsappUrl(order, itemsSummary.toString()));
-        return toDto(orderRepository.save(order));
+        Order saved = orderRepository.save(order);
+        eventPublisher.publishEvent(new OrderPlacedEvent(
+                saved.getOrderNumber(),
+                saved.getCustomerName(),
+                saved.getCustomerPhone(),
+                saved.getCity(),
+                saved.getPincode(),
+                saved.getTotalInr(),
+                saved.getPaymentStatus(),
+                itemsSummary.toString()
+        ));
+        return toDto(saved);
     }
 
     @Transactional(readOnly = true)
@@ -159,7 +176,15 @@ public class OrderService {
         order.setCancellationReason(
                 req.reason() == null || req.reason().isBlank() ? "Cancelled by customer" : req.reason().trim());
 
-        return toDto(orderRepository.save(order));
+        Order saved = orderRepository.save(order);
+        eventPublisher.publishEvent(new OrderCancelledEvent(
+                saved.getOrderNumber(),
+                "STANDARD",
+                saved.getCustomerName(),
+                saved.getCustomerPhone(),
+                saved.getCancellationReason()
+        ));
+        return toDto(saved);
     }
 
     private void restockOrderItems(Order order) {

@@ -260,6 +260,7 @@ export function StorefrontPage({
                 Species
               </label>
               <select
+                aria-label="Species"
                 value={species}
                 onChange={(e) => updateFilter('species', e.target.value)}
                 className="w-full px-3 py-2 rounded-xl bg-ivory border border-goldBurnished/30"
@@ -275,6 +276,7 @@ export function StorefrontPage({
                 Cloth Style
               </label>
               <select
+                aria-label="Cloth Style"
                 value={clothStyleId}
                 onChange={(e) => updateFilter('clothStyleId', e.target.value)}
                 className="w-full px-3 py-2 rounded-xl bg-ivory border border-goldBurnished/30"
@@ -293,6 +295,7 @@ export function StorefrontPage({
                 Brand / House
               </label>
               <select
+                aria-label="Brand or House"
                 value={brandId}
                 onChange={(e) => updateFilter('brandId', e.target.value)}
                 className="w-full px-3 py-2 rounded-xl bg-ivory border border-goldBurnished/30"
@@ -311,6 +314,7 @@ export function StorefrontPage({
                 Occasion
               </label>
               <select
+                aria-label="Occasion"
                 value={occasion}
                 onChange={(e) => updateFilter('occasion', e.target.value)}
                 className="w-full px-3 py-2 rounded-xl bg-ivory border border-goldBurnished/30"
@@ -329,6 +333,7 @@ export function StorefrontPage({
                 Collection
               </label>
               <select
+                aria-label="Collection"
                 value={collection}
                 onChange={(e) => updateFilter('collection', e.target.value)}
                 className="w-full px-3 py-2 rounded-xl bg-ivory border border-goldBurnished/30"
@@ -347,6 +352,7 @@ export function StorefrontPage({
                 Closure Type
               </label>
               <select
+                aria-label="Closure Type"
                 value={closureType}
                 onChange={(e) => updateFilter('closureType', e.target.value)}
                 className="w-full px-3 py-2 rounded-xl bg-ivory border border-goldBurnished/30"
