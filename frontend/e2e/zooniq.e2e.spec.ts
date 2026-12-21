@@ -174,4 +174,112 @@ test.describe('ZOONIQ End-to-End QA Suite', () => {
       await expect(page.getByRole('heading', { level: 1 })).toContainText(headingRegex);
     }
   });
+
+  test('Catalog Filter Purity, Breed-to-Bespoke Prefill & Social Contact Links', async ({ page }) => {
+    await page.addInitScript(() => sessionStorage.setItem('zooniq_splash_seen', '1'));
+
+    // Cat Couture filter shows cat items and excludes dog-only titles
+    await page.goto('/cats');
+    await expect(page.locator('a[href^="/product/"]').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(/Royal Emerald Sherwani/i)).toHaveCount(0);
+
+    // Breed Landing -> Prefilled Bespoke CTA
+    await page.goto('/breed/golden-retriever');
+    await page.getByRole('button', { name: /Commission Custom Stitch for Golden Retriever/i }).click();
+    await expect(page).toHaveURL(/\/bespoke/);
+    await expect(page.getByLabel('Pet Breed')).toHaveValue('Golden Retriever');
+
+    // Footer social & contact links
+    await page.goto('/');
+    await expect(page.locator('a[href*="wa.me/918217052697"]').first()).toBeVisible();
+    await expect(page.locator('a[href*="instagram.com/zooniq_pet_fashion_house"]').first()).toBeVisible();
+    await expect(page.locator('a[href*="facebook.com/profile.php"]').first()).toBeVisible();
+    await expect(page.getByText(/support@zooniq\.store/i).first()).toBeVisible();
+  });
+
+  test('Admin Packing Locks Customer Self-Service Cancellation', async ({ page }) => {
+    await page.addInitScript(() => sessionStorage.setItem('zooniq_splash_seen', '1'));
+
+    // 1. Place an order as a customer
+    await page.goto('/dogs');
+    await page.locator('a[href^="/product/"]').first().click();
+    await expect(page).toHaveURL(/\/product\//);
+    await page.getByRole('button', { name: /Add Size .* to Bag/i }).first().click();
+
+    await page.getByPlaceholder('Full Name').fill('Packed Lock Tester');
+    await page.getByPlaceholder('Phone (e.g. 9876543210)').fill('9876509999');
+    await page.getByPlaceholder('Email').fill('lock@zooniq.store');
+    await page.getByPlaceholder('Delivery Address').fill('99 Palace Road');
+    await page.getByPlaceholder('City').fill('Bengaluru');
+    await page.getByPlaceholder('Pincode').fill('560001');
+    await page.locator('input[type="checkbox"]').last().check();
+    await page.getByRole('button', { name: /Place Order & Pay via WhatsApp \+ UPI/i }).click();
+
+    const orderBadge = page.getByText(/ZNQ-\d{4}-\d+/).first();
+    await expect(orderBadge).toBeVisible({ timeout: 10000 });
+    const orderNumber = (await orderBadge.textContent())?.match(/ZNQ-\d{4}-\d+/)?.[0] || '';
+
+    // 2. Admin marks the order PACKED
+    await page.goto('/admin/login');
+    await page.getByPlaceholder('Admin Email').fill('admin@zooniq.in');
+    await page.getByPlaceholder('Password').fill('ZooniqAdmin@2026');
+    await page.getByRole('button', { name: /Sign In to Atelier/i }).click();
+    await expect(page).toHaveURL(/\/admin$/);
+
+    await page.getByRole('button', { name: /^ORDERS$/i }).click();
+    const orderRow = page
+      .locator('div')
+      .filter({ hasText: orderNumber })
+      .filter({ has: page.locator('select') })
+      .last();
+    await orderRow.locator('select').nth(1).selectOption('PACKED');
+    await expect(orderRow.locator('select').nth(1)).toHaveValue('PACKED');
+
+    // 3. Customer tries to track & cancel -> Cancel button is closed
+    await page.goto('/track-order');
+    await page.getByPlaceholder('ZNQ-2026-1001').fill(orderNumber);
+    await page.getByPlaceholder('Phone Number').fill('9876509999');
+    await page.getByRole('button', { name: /^Track$/i }).click();
+
+    await expect(page.getByText('PACKED').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('button', { name: /Cancel Order/i })).toHaveCount(0);
+    await expect(page.getByText(/Online cancellation is closed/i)).toBeVisible();
+  });
+
+  test('Bespoke Custom Stitching Upload, Tracking & Self-Service Cancellation', async ({ page }) => {
+    await page.addInitScript(() => sessionStorage.setItem('zooniq_splash_seen', '1'));
+    await page.goto('/bespoke');
+
+    await page.getByPlaceholder('Your Name').fill('Bespoke UAT Parent');
+    await page.getByPlaceholder('WhatsApp Phone').fill('9876508888');
+    await page.getByPlaceholder('Email').fill('bespoke@zooniq.store');
+    await page.getByPlaceholder('Pet Name (e.g. Nawab)').fill('Sheru');
+
+    // Upload a valid 1x1 PNG buffer
+    const pngBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'pet-ref.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(pngBase64, 'base64'),
+    });
+
+    await page.locator('input[type="checkbox"]').last().check();
+    await page.getByRole('button', { name: /Submit Bespoke Stitching Request/i }).click();
+
+    const ticketBadge = page.getByText(/ZNQ-BSP-\d{4}-\d+/).first();
+    await expect(ticketBadge).toBeVisible({ timeout: 10000 });
+    const ticketNumber = (await ticketBadge.textContent())?.match(/ZNQ-BSP-\d{4}-\d+/)?.[0] || '';
+    expect(ticketNumber).toMatch(/^ZNQ-BSP-\d{4}-\d+$/);
+
+    // Track and cancel bespoke ticket while PENDING_REVIEW
+    await page.goto('/track-order');
+    await page.getByRole('button', { name: /Bespoke Ticket/i }).click();
+    await page.getByPlaceholder('ZNQ-BSP-2026-1234').fill(ticketNumber);
+    await page.getByPlaceholder('Phone Number').fill('9876508888');
+    await page.getByRole('button', { name: /^Track$/i }).click();
+
+    await expect(page.getByText('PENDING_REVIEW').first()).toBeVisible({ timeout: 10000 });
+    await page.getByRole('button', { name: /Cancel Bespoke Request/i }).click();
+    await expect(page.getByText(/Bespoke Ticket Cancelled/i)).toBeVisible({ timeout: 10000 });
+  });
 });
