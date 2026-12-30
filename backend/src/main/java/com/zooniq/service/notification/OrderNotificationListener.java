@@ -5,23 +5,32 @@ import com.zooniq.event.OrderCancelledEvent;
 import com.zooniq.event.OrderPlacedEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
+import java.util.List;
+
 /**
- * Listens for committed order lifecycle events and dispatches WhatsApp owner alerts asynchronously.
+ * Listens for committed order lifecycle events and dispatches owner alerts asynchronously
+ * across all configured channels (WhatsApp, Telegram, ntfy.sh).
  */
 @Component
 public class OrderNotificationListener {
 
     private static final Logger log = LoggerFactory.getLogger(OrderNotificationListener.class);
 
-    private final WhatsAppSender whatsAppSender;
+    private final List<WhatsAppSender> alertSenders;
 
-    public OrderNotificationListener(WhatsAppSender whatsAppSender) {
-        this.whatsAppSender = whatsAppSender;
+    @Autowired
+    public OrderNotificationListener(List<WhatsAppSender> alertSenders) {
+        this.alertSenders = alertSenders;
+    }
+
+    public OrderNotificationListener(WhatsAppSender singleSender) {
+        this(List.of(singleSender));
     }
 
     @Async
@@ -56,10 +65,13 @@ public class OrderNotificationListener {
     }
 
     private void sendSafely(String contextLabel, String message) {
-        try {
-            whatsAppSender.sendOwnerAlert(message);
-        } catch (Exception ex) {
-            log.warn("Failed to send WhatsApp alert for {}: {}", contextLabel, ex.getMessage());
+        for (WhatsAppSender sender : alertSenders) {
+            try {
+                sender.sendOwnerAlert(message);
+            } catch (Exception ex) {
+                log.warn("Failed to send alert via {} for {}: {}",
+                        sender.getClass().getSimpleName(), contextLabel, ex.getMessage());
+            }
         }
     }
 }

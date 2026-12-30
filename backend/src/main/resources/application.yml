@@ -47,3 +47,7 @@ app:
     meta-access-token: ${WHATSAPP_META_ACCESS_TOKEN:}
     meta-template-name: ${WHATSAPP_META_TEMPLATE_NAME:zooniq_order_alert}
     meta-language-code: ${WHATSAPP_META_LANGUAGE_CODE:en}
+    telegram-bot-token: ${TELEGRAM_BOT_TOKEN:}
+    telegram-chat-id: ${TELEGRAM_CHAT_ID:}
+    ntfy-server-url: ${NTFY_SERVER_URL:https://ntfy.sh}
+    ntfy-topic: ${NTFY_TOPIC:}

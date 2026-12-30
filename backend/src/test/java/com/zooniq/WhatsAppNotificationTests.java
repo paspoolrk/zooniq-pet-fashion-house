@@ -5,7 +5,9 @@ import com.zooniq.event.OrderCancelledEvent;
 import com.zooniq.event.OrderPlacedEvent;
 import com.zooniq.service.notification.CallMeBotWhatsAppSender;
 import com.zooniq.service.notification.MetaCloudWhatsAppSender;
+import com.zooniq.service.notification.NtfyAlertSender;
 import com.zooniq.service.notification.OrderNotificationListener;
+import com.zooniq.service.notification.TelegramAlertSender;
 import com.zooniq.service.notification.WhatsAppProperties;
 import com.zooniq.service.notification.WhatsAppSender;
 import org.junit.jupiter.api.Test;
@@ -100,5 +102,38 @@ class WhatsAppNotificationTests {
                 "ZNQ-2026-2002", "Test", "+919800000000", "Pune", "411001",
                 999, "PENDING_UPI", "- Kurta x1")))
                 .doesNotThrowAnyException();
+    }
+
+    @Test
+    void telegramAndNtfySendersPostExpectedPayloads() {
+        WhatsAppProperties props = new WhatsAppProperties();
+        props.setTelegramBotToken("12345:ABC-TEST");
+        props.setTelegramChatId("99887766");
+        props.setNtfyTopic("zooniq-test-topic");
+
+        RestClient.Builder tgBuilder = RestClient.builder();
+        MockRestServiceServer tgServer = MockRestServiceServer.bindTo(tgBuilder).build();
+        tgServer.expect(requestTo("https://api.telegram.org/bot12345:ABC-TEST/sendMessage"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(content().string(containsString("99887766")))
+                .andExpect(content().string(containsString("ZNQ-2026-4001")))
+                .andRespond(withSuccess("{\"ok\":true}", MediaType.APPLICATION_JSON));
+
+        new TelegramAlertSender(props, tgBuilder.build())
+                .sendOwnerAlert("ZOONIQ NEW ORDER: ZNQ-2026-4001");
+        tgServer.verify();
+
+        RestClient.Builder ntfyBuilder = RestClient.builder();
+        MockRestServiceServer ntfyServer = MockRestServiceServer.bindTo(ntfyBuilder).build();
+        ntfyServer.expect(requestTo("https://ntfy.sh/zooniq-test-topic"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(header("Title", "ZOONIQ Atelier Order Alert"))
+                .andExpect(header("Priority", "high"))
+                .andExpect(content().string(containsString("ZNQ-2026-4001")))
+                .andRespond(withSuccess("{\"id\":\"1\"}", MediaType.APPLICATION_JSON));
+
+        new NtfyAlertSender(props, ntfyBuilder.build())
+                .sendOwnerAlert("ZOONIQ NEW ORDER: ZNQ-2026-4001");
+        ntfyServer.verify();
     }
 }

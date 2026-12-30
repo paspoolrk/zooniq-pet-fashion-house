@@ -23,6 +23,10 @@ public class WhatsAppProperties {
     private String metaAccessToken = "";
     private String metaTemplateName = "zooniq_order_alert";
     private String metaLanguageCode = "en";
+    private String telegramBotToken = "";
+    private String telegramChatId = "";
+    private String ntfyServerUrl = "https://ntfy.sh";
+    private String ntfyTopic = "";
 
     public String getProvider() {
         return provider;
@@ -78,5 +82,37 @@ public class WhatsAppProperties {
 
     public void setMetaLanguageCode(String metaLanguageCode) {
         this.metaLanguageCode = metaLanguageCode;
+    }
+
+    public String getTelegramBotToken() {
+        return telegramBotToken;
+    }
+
+    public void setTelegramBotToken(String telegramBotToken) {
+        this.telegramBotToken = telegramBotToken;
+    }
+
+    public String getTelegramChatId() {
+        return telegramChatId;
+    }
+
+    public void setTelegramChatId(String telegramChatId) {
+        this.telegramChatId = telegramChatId;
+    }
+
+    public String getNtfyServerUrl() {
+        return ntfyServerUrl;
+    }
+
+    public void setNtfyServerUrl(String ntfyServerUrl) {
+        this.ntfyServerUrl = ntfyServerUrl;
+    }
+
+    public String getNtfyTopic() {
+        return ntfyTopic;
+    }
+
+    public void setNtfyTopic(String ntfyTopic) {
+        this.ntfyTopic = ntfyTopic;
     }
 }
