@@ -1,0 +1,19 @@
+name: Render Keep-Alive
+
+on:
+  schedule:
+    # Ping every 10 minutes to stay ahead of Render's 15-minute free-tier sleep window
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wake / Keep-Alive Production Backend
+        run: |
+          status=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 45 --retry 2 --retry-delay 5 https://zooniq-backend.onrender.com/api/seo/ping || echo "000")
+          echo "Production /api/seo/ping HTTP status: $status"
+          if [ "$status" != "200" ]; then
+            echo "::warning::Production ping returned HTTP $status (will retry on next 10-min schedule without disabling cron)"
+          fi

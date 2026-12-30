@@ -12,6 +12,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -43,6 +44,8 @@ class NfrValidationTests {
         byte[] body = result.getResponse().getContentAsByteArray();
         assertThat(body.length).isLessThanOrEqualTo(64);
         assertThat(elapsedMs).isLessThan(MAX_WARM_LATENCY_MS);
+
+        mockMvc.perform(head("/api/seo/ping")).andExpect(status().isOk());
     }
 
     @Test
